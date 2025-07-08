@@ -181,14 +181,13 @@ class TicketController extends Controller
                 } else {
                     $personal_id = Auth::id();
                     $ticket->estado_id = 3; //Respondido por staff
-
+                    if ($email == 'direccion.administrativa@hospital.uncu.edu.ar') { //se redireccionan los tickets provenientes de direccion.administrativa@hospital.uncu.edu.ar 
+                        Mail::to('direccionadministrativa@hospital.uncu.edu.ar')->send(new ticketResponsed($ticket));
+                    } else {
+                        Mail::to($email)->send(new ticketResponsed($ticket));
+                    }
                 }
                 $ticket->save();
-                if ($email == 'direccion.administrativa@hospital.uncu.edu.ar') { //se redireccionan los tickets provenientes de direccion.administrativa@hospital.uncu.edu.ar 
-                    Mail::to('direccionadministrativa@hospital.uncu.edu.ar')->send(new ticketResponsed($ticket));
-                } else {
-                    Mail::to($email)->send(new ticketResponsed($ticket));
-                }
             }
             $ticket_response = TicketRespuestaModel::create([
                 'ticket_id' => $request->input('ticket_id'),
