@@ -7,7 +7,6 @@
     use App\Models\ClienteModel;
     use Carbon\Carbon;
 @endphp
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
     .search_and_filters_div {
         display: flex;

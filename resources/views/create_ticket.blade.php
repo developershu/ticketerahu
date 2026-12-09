@@ -1,4 +1,3 @@
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
     a {
         text-decoration: none !important;

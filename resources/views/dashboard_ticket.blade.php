@@ -4,7 +4,6 @@
     }
 </style>
 
-<script src="https://cdn.tailwindcss.com"></script>
 
 <x-app-layout>
     <x-slot name="header">

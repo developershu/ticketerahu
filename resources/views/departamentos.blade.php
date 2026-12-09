@@ -1,4 +1,3 @@
-<script src="https://cdn.tailwindcss.com"></script>
 <x-app-layout>
     <!-- Modal -->
     <div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addDepartamentoModal" aria-hidden="true">

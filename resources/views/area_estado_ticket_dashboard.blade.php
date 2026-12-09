@@ -4,7 +4,6 @@
     use App\Models\TicketModel;
     use Carbon\Carbon;
 @endphp
-<script src="https://cdn.tailwindcss.com"></script>
 <style>
     a.estado:hover {
         background-color: rgb(245, 245, 245) !important;
