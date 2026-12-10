@@ -110,8 +110,9 @@ class TicketController extends Controller
 
 
         $emailsAgents = User::where('ticketera_id', $request->input('ticketera_id'))->where('recibe_emails', 1)->get()->pluck('email')->toArray();
-        foreach ($emailsAgents as $emailAgent) {
-            Mail::to($emailAgent)->send(new ticketCreatedAgent($ticket));
+        // Un solo envío con todos los agentes en copia oculta, en lugar de un correo por agente
+        if (!empty($emailsAgents)) {
+            Mail::to(config('mail.from.address'))->bcc($emailsAgents)->send(new ticketCreatedAgent($ticket));
         }
 
         return redirect()->route('ticket.gest', ['id' => $ticket->id])->with('success', 'Ticket enviado correctamente.');
@@ -390,8 +391,9 @@ class TicketController extends Controller
         $email = ClienteModel::find($ticket->cliente_id)->email;
 
         $emailsAgents = User::where('ticketera_id', $request->input('ticketera_id'))->where('recibe_emails', 1)->get()->pluck('email')->toArray();
-        foreach ($emailsAgents as $emailAgent) {
-            Mail::to($emailAgent)->send(new ticketReopen($ticket));
+        // Un solo envío con todos los agentes en copia oculta, en lugar de un correo por agente
+        if (!empty($emailsAgents)) {
+            Mail::to(config('mail.from.address'))->bcc($emailsAgents)->send(new ticketReopen($ticket));
         }
 
         return redirect()->route('ticket.gest', ['id' => $ticket->id]);
