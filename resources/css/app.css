@@ -56,4 +56,62 @@
     .rich-content blockquote {
         @apply mb-2 border-l-4 border-gray-200 pl-3 italic text-gray-600;
     }
+
+    .rich-content pre,
+    .rich-content .ql-code-block-container {
+        @apply mb-2 overflow-x-auto rounded-lg bg-gray-900 p-3 font-mono text-xs text-gray-100;
+    }
+
+    .rich-content code {
+        @apply rounded bg-gray-100 px-1 font-mono text-xs;
+    }
+
+    .rich-content pre code {
+        @apply bg-transparent p-0;
+    }
+
+    /* Videos insertados con el editor (Quill los guarda como <iframe class="ql-video">) */
+    .rich-content iframe.ql-video,
+    .rich-content video {
+        @apply my-3 aspect-video w-full max-w-full rounded-lg;
+        height: auto;
+    }
+
+    /* Alineación y sangría que guarda Quill como clases */
+    .rich-content .ql-align-center {
+        @apply text-center;
+    }
+
+    .rich-content .ql-align-right {
+        @apply text-right;
+    }
+
+    .rich-content .ql-align-justify {
+        @apply text-justify;
+    }
+
+    .rich-content .ql-align-center img {
+        @apply mx-auto;
+    }
+
+    .rich-content .ql-indent-1 {
+        padding-left: 2em;
+    }
+
+    .rich-content .ql-indent-2 {
+        padding-left: 4em;
+    }
+
+    .rich-content .ql-indent-3 {
+        padding-left: 6em;
+    }
+
+    /* Guías del manual: texto un poco más grande que en los tickets */
+    .guide-content {
+        @apply text-base;
+    }
+
+    .guide-content p {
+        @apply mb-3;
+    }
 }
