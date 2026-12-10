@@ -43,9 +43,10 @@
 <body>
     <p><strong>Estimado {{ $email }}</strong></p>
     <h3>Para restablecer su contraseña haga click en el siguiente botón:</h3>
-    <a href="{{ route('view.changepassword',['email' => $email]) }}" class="btn btn-primary">Restablecer contraseña</a>
+    <a href="{{ $url }}" class="btn btn-primary">Restablecer contraseña</a>
 
-    <h3>Si usted no solicito el acceso a un ticket desestime este mail</h3>
+    <p>El enlace vence en 60 minutos y se puede usar una sola vez.</p>
+    <h3>Si usted no solicitó el cambio de contraseña, desestime este mail.</h3>
     <p>Saludos cordiales</p>
     <p>Hospital Universitario</p>
 </body>

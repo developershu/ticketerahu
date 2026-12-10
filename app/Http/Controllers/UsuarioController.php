@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\ticketRestorePassword;
 use App\Models\EspecialidadModel;
 use Illuminate\Support\Facades\Hash;
 
@@ -68,54 +67,30 @@ class UsuarioController extends Controller
             }
         }
     }
-    public function requestPassword(Request $request)
+    /**
+     * El administrador asigna una contraseña nueva a un usuario de su ticketera.
+     * Ruta protegida (solo administradores). Los usuarios cambian su propia contraseña
+     * con el sistema de Laravel con token (Auth\PasswordResetLinkController / NewPasswordController).
+     */
+    public function passwordUser(Request $request, $id)
     {
-        $email = $request->input('addEmail');
+        $request->validate(
+            ['password' => ['required', 'string', 'min:8']],
+            [
+                'password.required' => 'Ingresá la contraseña nueva.',
+                'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            ]
+        );
 
-        // Obtenemos el primer usuario que coincida con el email
-        $usuario = User::where('email', $email)->first();
+        // Solo usuarios de la misma ticketera que el administrador
+        $usuario = User::where('id', $id)
+            ->where('ticketera_id', Auth::user()->ticketera_id)
+            ->firstOrFail();
 
-        if ($usuario) {
-            // Actualizamos el campo requestsPassword a 1
-            $usuario->requestsPassword = 1;
-            $usuario->save(); // Guardamos los cambios
-            Mail::to($email)->send(new ticketRestorePassword($email));
-        }
-        return redirect()->route('login')->with('error', 'Si el correo corresponde a una cuenta, se enviará un mail de recuperación.');
-    }
+        $usuario->password = Hash::make($request->input('password'));
+        $usuario->requestsPassword = 0;
+        $usuario->save();
 
-    public function requestPasswordView(Request $request)
-    {
-        $email = $request->query('email');
-
-        $usuario = User::where('email', $email)->first();
-
-        if ($usuario->requestsPassword) {
-            return view('changepassword', ['email' => $email]);
-        } else {
-            return redirect()->route('login');
-        }
-    }
-
-    public function passwordUser(Request $request)
-    {
-
-        // Obtener el ID del usuario
-        $email = $request->input('email'); // Asegúrate de que el ID se pase desde el modal
-        $password = $request->input(key: 'password');
-
-        // Buscar al usuario
-        $usuario = User::where('email', $email)->first();
-
-        if ($usuario) {
-            // Cambiar la contraseña
-            $usuario->password = Hash::make($password);
-            $usuario->requestsPassword = 0;
-            $usuario->save();
-
-            return redirect()->route('login')->with('error', 'Contraseña cambiada correctamente.');
-        } else {
-            return redirect()->route('login')->with('error', 'Usuario no encontrado.');
-        }
+        return redirect()->route('usuario.dashboard')->with('success', 'Contraseña de ' . $usuario->name_and_surname . ' actualizada.');
     }
 }

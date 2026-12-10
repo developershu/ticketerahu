@@ -17,8 +17,9 @@ use Illuminate\Support\Facades\Auth;
 
 
 // Rutas públicas
+// /admin lleva al login (antes mostraba la vista Blade del login directamente)
 Route::get('admin', function () {
-    return view('auth/login');
+    return redirect()->route('login');
 })->name('profile_view');
 
 Route::get('/select_ticketera', [TicketController::class, 'index'])->name('ticketera.dashboard');
@@ -76,12 +77,13 @@ Route::middleware(['auth', 'verified', CheckUserAccess::class])->group(function 
         Route::post('admin/usuarios/update/{id}', [UsuarioController::class, 'updateUser'])->name('usuario.update');
         Route::post('admin/usuarios/validate/{id}', [UsuarioController::class, 'validateUser'])->name('usuario.validate');
         Route::post('admin/usuarios/recibe_emails/{id}', [UsuarioController::class, 'recibeEmails'])->name('usuario.recibe_emails');
+        // El administrador asigna una contraseña nueva a un usuario (antes era una ruta pública sin protección)
+        Route::post('admin/usuarios/password/{id}', [UsuarioController::class, 'passwordUser'])->name('usuario.password');
     });
 });
 
-Route::post('/usuarios/requestpassword', [UsuarioController::class, 'requestPassword'])->name('usuarios.requestPassword');
-Route::get('usuarios/viewchangepassword', [UsuarioController::class, 'requestPasswordView'])->name('view.changepassword');
-Route::post('usuarios/password', [UsuarioController::class, 'passwordUser'])->name('usuario.password');
+// El cambio de contraseña de los usuarios usa el sistema de Laravel con token:
+// rutas password.request / password.email / password.reset / password.store en routes/auth.php
 
 
 // Rutas protegidas para el perfil de usuario

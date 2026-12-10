@@ -5,33 +5,22 @@ namespace App\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
-use App\Models\TicketModel;
 
+/**
+ * Correo para restablecer la contraseña.
+ * $url es el link firmado con el token de Laravel (vence a los 60 minutos y sirve una sola vez).
+ */
 class ticketRestorePassword extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $ticket;
-
-    /**
-     * Create a new message instance.
-     *
-     * @return void
-     */
-    public function __construct(String $email)
+    public function __construct(public string $email, public string $url)
     {
-        $this->email = $email;
     }
 
-    /**
-     * Build the message.
-     *
-     * @return $this
-     */
     public function build()
     {
         return $this->view('emails.ticketRestorePassword')
-            ->with(['email' => $this->email]) // Pasar la variable correctamente
             ->subject('Restaurar Contraseña');
     }
 }

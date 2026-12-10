@@ -10,7 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -19,10 +20,12 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): View
+    public function create(): Response
     {
-        $ticketeras = DashboardTicketModel::all();
-        return view('auth.login', ['ticketeras' => $ticketeras]);
+        // Las ticketeras se usan en el modal para elegir con cuál entrar cuando un email tiene usuarios en varias
+        return Inertia::render('Auth/Login', [
+            'ticketeras' => DashboardTicketModel::orderBy('id')->get(['id', 'titulo', 'descripcion', 'icono']),
+        ]);
     }
 
     public function store(LoginRequest $request): RedirectResponse
@@ -94,6 +97,14 @@ class AuthenticatedSessionController extends Controller
         });
 
         if ($validUsers->count() === 1) {
+            // Cuenta todavía no validada por un administrador: mismo mensaje que en store()
+            $user = $validUsers->first();
+            if (!$user->validated) {
+                return response()->json([
+                    'error' => 'Tu usuario no ha sido validado, por favor envía un ticket a ' . DashboardTicketModel::find($user->ticketera_id)?->titulo . ' con tus datos para poder avanzar con el proceso de validación',
+                ], 403);
+            }
+
             // Si solo hay un usuario válido, lo autentica
             Auth::login($validUsers->first(),$remember);
             $request->session()->regenerate();

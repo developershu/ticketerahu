@@ -50,4 +50,16 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+     * Laravel llama a este método al pedir el restablecimiento de contraseña (Password::sendResetLink).
+     * Se reemplaza el correo por defecto (en inglés) por el correo del sistema.
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $url = route('password.reset', ['token' => $token, 'email' => $this->email]);
+
+        \Illuminate\Support\Facades\Mail::to($this->email)
+            ->send(new \App\Mail\ticketRestorePassword($this->email, $url));
+    }
 }
