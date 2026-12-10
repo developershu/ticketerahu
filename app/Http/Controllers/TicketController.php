@@ -29,32 +29,44 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Inertia;
 
 class TicketController extends Controller
 {
-    //
+    // Ticketera que pide "Tipo de problema" al crear un ticket (antes estaba fijo en la vista: $data['id'] == 4)
+    private const TICKETERA_CON_TIPO_PROBLEMA = 4;
 
     public function index()
     {
-        $dashboard_tickets = DashboardTicketModel::all();
-        return view('dashboard_ticket', ['dashboard_tickets' => $dashboard_tickets]);
+        return Inertia::render('Ticketeras/Index', [
+            'ticketeras' => DashboardTicketModel::orderBy('id')->get(['id', 'titulo', 'descripcion', 'icono']),
+        ]);
     }
 
     public function load_create_view(Request $request)
     {
-        $data = $request->all();
-        $departamentos = DepartamentoModel::orderBy('nombre')->get();
-        $prioridades = PrioridadModel::orderBy('nombre')->get();
-        $tiposProblema = TipoProblemaModel::orderBy('nombre')->get();
-        return view('create_ticket', ['data' => $data, 'departamentos' => $departamentos, 'prioridades' => $prioridades, 'tiposProblema' => $tiposProblema]);
+        // Antes la tarjeta mandaba título, detalle y pretext por la URL; ahora solo el id y se busca en la base
+        $ticketera = DashboardTicketModel::findOrFail($request->query('id'));
+
+        return Inertia::render('Tickets/Create', [
+            'ticketera' => $ticketera->only(['id', 'titulo', 'detalle', 'pretext']),
+            'departamentos' => DepartamentoModel::orderBy('nombre')->get(['id', 'nombre']),
+            'tiposProblema' => TipoProblemaModel::orderBy('nombre')->get(['id', 'nombre']),
+            'pideTipoProblema' => (int) $ticketera->id === self::TICKETERA_CON_TIPO_PROBLEMA,
+        ]);
     }
     public function store(Request $request)
     {
         $request->validate([
+            'ticketera_id' => 'required|exists:dashboard_tickets,id',
+            'asunto' => 'required|string|max:75',
             'detalle' => 'required|string',
             'departamento_id' => 'required|exists:departamento,id',
             'email' => 'required|exists:cliente,email'
         ], [
+            'ticketera_id.required' => 'No se indicó la ticketera.',
+            'asunto.required' => 'Debe ingresar un asunto.',
+            'asunto.max' => 'El asunto puede tener como máximo 75 caracteres.',
             'detalle.required' => 'Debe proporcionar un detalle del ticket.',
             'departamento_id.required' => 'Debe seleccionar un departamento.',
             'departamento_id.exists' => 'El departamento seleccionado no es válido.',
@@ -120,20 +132,24 @@ class TicketController extends Controller
 
     public function show_own_tickets(Request $request)
     {
-        $email = "";
+        $email = trim((string) $request->query('email', ''));
         $tickets = collect();
-        if ($request->has('email')) {
-            $email = $request->input('email');
-            $cliente_id = ClienteModel::where('email', $email)->first();
-            if ($cliente_id) {
+        if ($email !== '') {
+            $cliente = ClienteModel::where('email', $email)->first();
+            if ($cliente) {
                 $tickets = TicketModel::with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado'])
-                    ->where('cliente_id', $cliente_id->id)
+                    ->where('cliente_id', $cliente->id)
+                    ->orderByDesc('created_at')
                     ->get();
             }
         }
-        $ticketeras = DashboardTicketModel::all();
-        $estados = EstadoModel::all();
-        return view('show_own_tickets', ['tickets' => $tickets, 'ticketeras' => $ticketeras, 'estados' => $estados, 'isMobile' => request()->header('User-Agent') && preg_match('/Mobile|Android|iPhone/', request()->header('User-Agent'))]);
+
+        return Inertia::render('Tickets/MyTickets', [
+            'email' => $email,
+            'buscado' => $email !== '',
+            'tickets' => $tickets->map->toListItem()->values(),
+            'filtros' => $this->opcionesFiltrosTickets(),
+        ]);
     }
 
     public function gest_ticket($id, Request $request)
@@ -455,5 +471,17 @@ class TicketController extends Controller
         $ticket->save();
 
         return redirect()->route('ticket.gest', ['id' => $ticket->id])->with('success', 'Ticket enviado a pendientes exitosamente.');
+    }
+
+    /**
+     * Opciones de los filtros de los listados de tickets (Mis tickets y listado del staff).
+     */
+    private function opcionesFiltrosTickets(): array
+    {
+        return [
+            'tiposProblema' => TipoProblemaModel::orderBy('nombre')->pluck('nombre'),
+            'departamentos' => DepartamentoModel::orderBy('nombre')->pluck('nombre'),
+            'estados' => EstadoModel::orderBy('id')->get(['id', 'nombre']),
+        ];
     }
 }
