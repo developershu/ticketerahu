@@ -47,7 +47,7 @@ export default function Register({ ticketeras }) {
                     />
                 </Field>
 
-                <Field label="Email" htmlFor="email" required error={errors.email}>
+                <Field label="Correo electrónico" htmlFor="email" required error={errors.email}>
                     <Input
                         id="email"
                         type="email"

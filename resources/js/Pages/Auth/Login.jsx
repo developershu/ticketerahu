@@ -70,7 +70,7 @@ export default function Login({ ticketeras }) {
     return (
         <AuthLayout
             title="Iniciar sesión"
-            subtitle="Acceso para el staff de cada área"
+            subtitle="Ingresá con el correo de tu cuenta del staff."
             footer={
                 <>
                     ¿No tenés cuenta?{' '}
@@ -87,12 +87,27 @@ export default function Login({ ticketeras }) {
             )}
 
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Email" htmlFor="email">
-                    <Input id="email" type="email" value={form.email} onChange={set('email')} autoComplete="username" autoFocus required />
+                <Field label="Correo electrónico" htmlFor="email">
+                    <Input
+                        id="email"
+                        type="email"
+                        value={form.email}
+                        onChange={set('email')}
+                        autoComplete="username"
+                        autoFocus
+                        required
+                    />
                 </Field>
 
                 <Field label="Contraseña" htmlFor="password">
-                    <Input id="password" type="password" value={form.password} onChange={set('password')} autoComplete="current-password" required />
+                    <Input
+                        id="password"
+                        type="password"
+                        value={form.password}
+                        onChange={set('password')}
+                        autoComplete="current-password"
+                        required
+                    />
                 </Field>
 
                 <div className="flex items-center justify-between text-sm">

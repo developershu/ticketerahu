@@ -19,3 +19,5 @@ yarn-error.log
 /.idea
 /.vscode
 *.sql
+# Capturas y registros del navegador de pruebas (Playwright)
+/.playwright-mcp

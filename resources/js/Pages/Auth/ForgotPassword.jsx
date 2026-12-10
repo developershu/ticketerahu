@@ -24,7 +24,7 @@ export default function ForgotPassword() {
             }
         >
             <form onSubmit={submit} className="space-y-4">
-                <Field label="Email" htmlFor="email" error={errors.email}>
+                <Field label="Correo electrónico" htmlFor="email" error={errors.email}>
                     <Input id="email" type="email" value={data.email} onChange={(e) => setData('email', e.target.value)} autoComplete="username" autoFocus required />
                 </Field>
 
