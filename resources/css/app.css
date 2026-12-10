@@ -1,3 +1,59 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Editor de texto (Quill) con el estilo de los demás campos del sistema */
+@layer components {
+    .rich-text-editor .ql-toolbar.ql-snow {
+        @apply rounded-t-lg border-gray-300 bg-gray-50;
+    }
+
+    .rich-text-editor .ql-container.ql-snow {
+        @apply rounded-b-lg border-gray-300 font-sans text-sm;
+    }
+
+    .rich-text-editor .ql-editor {
+        min-height: var(--editor-min-height, 160px);
+    }
+
+    /* Contenido HTML guardado por el editor (cuerpo de tickets y respuestas) */
+    .rich-content {
+        @apply break-words text-sm leading-relaxed text-gray-700;
+    }
+
+    .rich-content p {
+        @apply mb-2;
+    }
+
+    .rich-content ul {
+        @apply mb-2 list-disc pl-5;
+    }
+
+    .rich-content ol {
+        @apply mb-2 list-decimal pl-5;
+    }
+
+    .rich-content a {
+        @apply text-brand-600 underline;
+    }
+
+    .rich-content img {
+        @apply my-2 max-w-full rounded-lg;
+    }
+
+    .rich-content h1 {
+        @apply mb-2 text-xl font-semibold;
+    }
+
+    .rich-content h2 {
+        @apply mb-2 text-lg font-semibold;
+    }
+
+    .rich-content h3 {
+        @apply mb-2 text-base font-semibold;
+    }
+
+    .rich-content blockquote {
+        @apply mb-2 border-l-4 border-gray-200 pl-3 italic text-gray-600;
+    }
+}
