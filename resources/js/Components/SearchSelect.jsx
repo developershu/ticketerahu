@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sinAcentos } from '@/utils/format';
 
 /**
  * Selector con buscador (reemplaza a Select2).
@@ -21,10 +22,9 @@ export default function SearchSelect({ options = [], value, onChange, placeholde
     const selected = options.find((o) => String(o.value) === String(value));
 
     // Búsqueda sin distinguir mayúsculas ni acentos ("clinicas" encuentra "Clínicas")
-    const normalize = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     const filtered = useMemo(() => {
-        const q = normalize(query.trim());
-        return q ? options.filter((o) => normalize(o.label).includes(q)) : options;
+        const q = sinAcentos(query.trim());
+        return q ? options.filter((o) => sinAcentos(o.label).includes(q)) : options;
     }, [options, query]);
 
     useEffect(() => {

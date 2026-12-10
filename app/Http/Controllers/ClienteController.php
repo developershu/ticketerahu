@@ -2,34 +2,47 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DashboardTicketModel;
-use App\Models\AreaModel;
 use App\Models\ClienteModel;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
+/**
+ * Correos institucionales habilitados para crear tickets (tabla cliente).
+ * Compartidos por todas las ticketeras.
+ */
 class ClienteController extends Controller
 {
     public function index()
     {
-        $clientes = ClienteModel::all();
-        return view('clientes', ['clientes' => $clientes]);
+        return Inertia::render('Admin/Clientes', [
+            'clientes' => ClienteModel::orderBy('email')->get(['id', 'email', 'name', 'surname']),
+        ]);
     }
 
-    public function store(Request $request){
-
-        $validatedData = $request->validate([
-            'email' => 'required|email|max:255|unique:cliente,email'
-        ], [
-            'email.unique' => 'El email '. $request->input('email') .' ya existe'
-        ]);
+    public function store(Request $request)
+    {
+        $datos = $request->validate(
+            [
+                'nombre' => 'required|string|max:50',
+                'apellido' => 'required|string|max:50',
+                // nombre.apellido@hospital.uncu.edu.ar (el formulario arma el email completo)
+                'email' => ['required', 'max:255', 'regex:/^[a-zñáéíóúü]+\.[a-zñáéíóúü]+@hospital\.uncu\.edu\.ar$/iu', 'unique:cliente,email'],
+            ],
+            [
+                'nombre.required' => 'Ingresá el nombre.',
+                'apellido.required' => 'Ingresá el apellido.',
+                'email.required' => 'Ingresá el email institucional.',
+                'email.regex' => 'El email debe tener el formato nombre.apellido@hospital.uncu.edu.ar.',
+                'email.unique' => 'El email ' . $request->input('email') . ' ya existe.',
+            ]
+        );
 
         ClienteModel::create([
-            'email' => $validatedData['email'],
-            'name' => $request->input('nombre'),
-            'surname' => $request->input('apellido')
+            'email' => mb_strtolower($datos['email']),
+            'name' => $datos['nombre'],
+            'surname' => $datos['apellido'],
         ]);
 
-        return redirect()->back()->with('success', 'Cliente agregado correctamente');
+        return back()->with('success', 'Correo institucional agregado correctamente.');
     }
 }

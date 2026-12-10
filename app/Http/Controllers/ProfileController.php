@@ -3,40 +3,40 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\DashboardTicketModel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\View\View;
+use Inertia\Inertia;
 
 class ProfileController extends Controller
 {
-    /**
-     * Display the user's profile form.
-     */
-    public function edit(Request $request): View
+    /** Mi perfil: datos de la cuenta y cambio de contraseña. */
+    public function edit(Request $request)
     {
-        return view('profile.edit', [
-            'user' => $request->user(),
+        $user = $request->user();
+
+        return Inertia::render('Profile/Edit', [
+            'perfil' => [
+                'nombre' => $user->name_and_surname,
+                'email' => $user->email,
+                'ticketera' => DashboardTicketModel::find($user->ticketera_id)?->titulo,
+            ],
         ]);
     }
 
     /**
-     * Update the user's profile information.
+     * Actualiza el usuario (email con el que inicia sesión). El nombre lo cambia un administrador.
+     * Antes también guardaba "especialidad_id", una columna que no existe en users, y el guardado fallaba.
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $user->email = $request->validated('email');
+        $user->save();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
-
-        $request->user()->especialidad_id = $request->input('editEspecialidad');
-
-        $request->user()->save();
-
-        return Redirect::route('profile.edit')->with('status', 'profile-updated');
+        return Redirect::route('profile.edit')->with('success', 'Perfil actualizado.');
     }
 
     /**

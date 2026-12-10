@@ -21,3 +21,8 @@ export function formatFileSize(bytes) {
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('es-AR', { maximumFractionDigits: 1 })} KB`;
     return `${(bytes / 1024 / 1024).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`;
 }
+
+/** Texto para comparar sin distinguir mayúsculas ni acentos: "Clínicas" → "clinicas" */
+export function sinAcentos(s) {
+    return String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
