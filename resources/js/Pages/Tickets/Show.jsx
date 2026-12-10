@@ -240,7 +240,7 @@ function Responder({ ticket, puedeGestionar }) {
                         <Button variant="secondary" onClick={() => setConfirmarCierre(false)}>
                             Cancelar
                         </Button>
-                        <Button variant="danger" icon="fa-clipboard-check" loading={form.processing} onClick={cerrar}>
+                        <Button pill variant="danger" icon="fa-clipboard-check" loading={form.processing} onClick={cerrar}>
                             {hayTexto ? 'Enviar y cerrar' : 'Cerrar ticket'}
                         </Button>
                     </>
@@ -366,7 +366,7 @@ function Gestion({ ticket, ticketeras, areas }) {
                         <Button variant="secondary" onClick={() => setModal(null)}>
                             Cancelar
                         </Button>
-                        <Button icon="fa-check" loading={enviando} disabled={!valor} onClick={reasignar}>
+                        <Button pill icon="fa-check" loading={enviando} disabled={!valor} onClick={reasignar}>
                             Reasignar
                         </Button>
                     </>

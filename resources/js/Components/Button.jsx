@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
 
 const variants = {
-    primary: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-500',
-    secondary: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus-visible:ring-brand-500',
+    primary: 'bg-brand-600 text-white hover:bg-brand-500 focus-visible:ring-brand-500',
+    secondary: 'bg-white text-brand-600 border border-brand-600 hover:bg-brand-600 hover:text-white focus-visible:ring-brand-500',
     danger: 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-500',
     success: 'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500',
-    ghost: 'bg-transparent text-gray-600 hover:bg-gray-100 focus-visible:ring-brand-500',
+    ghost: 'bg-transparent text-ink hover:bg-brand-50 hover:text-brand-700 focus-visible:ring-brand-500',
 };
 
 const sizes = {
@@ -20,6 +20,10 @@ const sizes = {
  * <Button>Guardar</Button>
  * <Button variant="danger" icon="fa-trash" onClick={...}>Eliminar</Button>
  * <Button href={route('ticket.show')} variant="secondary">Mis tickets</Button>
+ *
+ * Forma según el Manual de Marca HU: los botones comunes llevan ~12px de redondeo (rounded-xl) y los
+ * de confirmación (los que envían un formulario, type="submit") el redondeo máximo (rounded-full).
+ * Con `pill` se puede forzar una u otra forma.
  */
 export default function Button({
     variant = 'primary',
@@ -30,11 +34,13 @@ export default function Button({
     className = '',
     disabled = false,
     loading = false,
+    pill = null,
     children,
     ...props
 }) {
+    const redondeo = (pill ?? props.type === 'submit') ? 'rounded-full' : 'rounded-xl';
     const classes =
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium shadow-sm transition ' +
+        `inline-flex items-center justify-center gap-2 ${redondeo} font-semibold shadow-sm transition ` +
         'focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ' +
         'disabled:cursor-not-allowed disabled:opacity-50 ' +
         `${variants[variant]} ${sizes[size]} ${className}`;

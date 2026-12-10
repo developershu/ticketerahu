@@ -9,6 +9,11 @@
     <title inertia>Ticketera HU</title>
     <link rel="icon" href="{{ asset('images/hu_icon.png') }}" type="image/png">
 
+    <!-- Tipografía institucional (Manual de Marca HU): Montserrat regular, medium, semibold, bold y black -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;900&display=swap">
+
     <!-- Íconos (se mantienen los mismos que usaba el sistema en Blade) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 

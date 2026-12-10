@@ -9,7 +9,14 @@ import { Link } from '@inertiajs/react';
  *     <Dropdown.Link href={route('logout')} method="post" as="button">Cerrar sesión</Dropdown.Link>
  * </Dropdown>
  */
-export default function Dropdown({ trigger, align = 'right', width = 'w-56', children }) {
+// triggerClassName: estilo del botón que abre el menú (por defecto, para fondo blanco)
+export default function Dropdown({
+    trigger,
+    align = 'right',
+    width = 'w-56',
+    triggerClassName = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900',
+    children,
+}) {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -29,7 +36,7 @@ export default function Dropdown({ trigger, align = 'right', width = 'w-56', chi
             <button
                 type="button"
                 onClick={() => setOpen((o) => !o)}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${triggerClassName}`}
                 aria-expanded={open}
             >
                 {trigger}
@@ -38,7 +45,7 @@ export default function Dropdown({ trigger, align = 'right', width = 'w-56', chi
 
             {open && (
                 <div
-                    className={`absolute z-40 mt-2 ${width} ${align === 'right' ? 'right-0' : 'left-0'} overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg`}
+                    className={`absolute z-40 mt-2 ${width} ${align === 'right' ? 'right-0' : 'left-0'} overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg`}
                     onClick={() => setOpen(false)}
                 >
                     {children}
