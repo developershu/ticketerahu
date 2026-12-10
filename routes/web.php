@@ -105,10 +105,14 @@ Route::get('/', function () {
 
 
 Route::get('/unauthorized', function () {
-    return view('unauthorized'); // Carga la vista 'unauthorized.blade.php'
+    return \Inertia\Inertia::render('Errors/Unauthorized');
 })->name('unauthorized');
 
 Route::get('/send_restore_email', [TicketController::class, 'send_restore_email'])->name('send.restore_email_ip');
-Route::get('/restore_ticket_access/{id}', [TicketController::class, 'restore_ticket_access'])->name('restore.ticket_access');
+// 'signed': el link solo funciona si tiene la firma que genera el correo (antes cualquiera podía
+// escribir /restore_ticket_access/123 y obtener acceso a un ticket ajeno)
+Route::get('/restore_ticket_access/{id}', [TicketController::class, 'restore_ticket_access'])
+    ->middleware('signed')
+    ->name('restore.ticket_access');
 
 require __DIR__ . '/auth.php';

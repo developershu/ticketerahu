@@ -154,36 +154,118 @@ class TicketController extends Controller
 
     public function gest_ticket($id, Request $request)
     {
-        $ticket = TicketModel::find($id);
-        $ticketera_id = $ticket->ticketera()->first()->id;
+        $ticket = TicketModel::with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado'])->findOrFail($id);
+        $ticketera = $ticket->ticketera()->first();
 
-        if ($ticket->device_ip) {
-            if (Auth::id() == null && $ticket->device_ip == $request->ip() || Auth::id()) {
-                $ticket_response = TicketRespuestaModel::where('ticket_id', $id);
-                $estados = EstadoModel::all();
-                $adjuntos = AdjuntoTicketModel::where('ticket_id', $id)->get();
-                $adjuntosResponse = AdjuntoTicketResponseModel::all();
-                $ticketeras = DashboardTicketModel::all();
-                $areas = AreaModel::where('ticketera_id', $ticketera_id)->get();
-
-                return view('gest_ticket', ['ticket' => $ticket, 'estados' => $estados, 'ticket_response' => $ticket_response, 'adjuntos' => $adjuntos, 'adjuntosResponse' => $adjuntosResponse, 'ticketeras' => $ticketeras, 'areas' => $areas]);
-            } else {
-                $buttons = [['url' => route('send.restore_email_ip', ['id' => $ticket->id]), 'text' => 'Restablecer acceso', 'label' => 'No tienes permiso para acceder a este ticket, si crees que es un error presiona "Restablecer acceso"'], ['url' => route('login'), 'text' => 'Iniciar Sesión', 'label' => 'Si eres parte del staff, debes iniciar sesión']];
-                return view('unauthorized', ['buttons' => $buttons]);
-            }
-        } else {
-            $ticket_response = TicketRespuestaModel::where('ticket_id', $id);
-            $estados = EstadoModel::all();
-            $adjuntos = AdjuntoTicketModel::where('ticket_id', $id)->get();
-            $adjuntosResponse = AdjuntoTicketResponseModel::all();
-            $ticketeras = DashboardTicketModel::all();
-            $areas = AreaModel::where('ticketera_id', $ticketera_id)->get();
-
-            return view('gest_ticket', ['ticket' => $ticket, 'estados' => $estados, 'ticket_response' => $ticket_response, 'adjuntos' => $adjuntos, 'adjuntosResponse' => $adjuntosResponse, 'ticketeras' => $ticketeras, 'areas' => $areas, 'ticketera_id' => $ticketera_id]);
+        // Acceso (misma regla que antes): el staff logueado siempre entra; un visitante solo desde el
+        // dispositivo (IP) con el que se creó el ticket, si el ticket tiene una IP registrada.
+        if ($ticket->device_ip && !Auth::check() && $ticket->device_ip != $request->ip()) {
+            return Inertia::render('Errors/Unauthorized', [
+                'mensaje' => 'Este ticket solo se puede ver desde el dispositivo con el que se creó.',
+                'acciones' => [
+                    [
+                        'texto' => 'Restablecer acceso',
+                        'url' => route('send.restore_email_ip', ['id' => $ticket->id]),
+                        'descripcion' => 'Te enviamos un correo al email del ticket para habilitar este dispositivo.',
+                        'icono' => 'fa-envelope',
+                    ],
+                    [
+                        'texto' => 'Iniciar sesión',
+                        'url' => route('login'),
+                        'descripcion' => 'Si sos parte del staff, iniciá sesión para ver el ticket.',
+                        'icono' => 'fa-right-to-bracket',
+                    ],
+                ],
+            ]);
         }
+
+        $user = Auth::user();
+        // Los botones de gestión (cerrar, detener, reasignar...) solo para el staff de la ticketera del ticket
+        $puedeGestionar = $user && $ticketera && (int) $ticketera->id === (int) $user->ticketera_id;
+
+        return Inertia::render('Tickets/Show', [
+            'ticket' => [
+                'id' => $ticket->id,
+                'asunto' => $ticket->asunto,
+                'cuerpo' => $ticket->cuerpo,
+                'created_at' => $ticket->created_at?->toIso8601String(),
+                'updated_at' => $ticket->updated_at?->toIso8601String(),
+                'estado' => $ticket->estado ? $ticket->estado->only(['id', 'nombre']) : null,
+                'cliente_email' => $ticket->cliente?->email,
+                'departamento' => $ticket->departamento?->nombre,
+                'tipo_problema' => $ticket->tipoProblema?->nombre,
+                'area' => $ticket->area ? $ticket->area->only(['id', 'nombre']) : null,
+                'reopenMotivo' => $ticket->reopenMotivo,
+                'cerrado_por' => $ticket->cerrado_por ? User::find($ticket->cerrado_por)?->name_and_surname : null,
+                'ticketera' => $ticketera ? $ticketera->only(['id', 'titulo']) : null,
+                'adjuntos' => $this->adjuntosDe(AdjuntoTicketModel::class, [$ticket->id])->get($ticket->id, []),
+            ],
+            'respuestas' => fn () => $this->respuestasDe($ticket),
+            'puedeGestionar' => $puedeGestionar,
+            // Para los modales de reasignar ticketera y asignar sub área
+            'ticketeras' => $puedeGestionar ? DashboardTicketModel::orderBy('titulo')->get(['id', 'titulo']) : [],
+            'areas' => $puedeGestionar && $ticketera ? AreaModel::where('ticketera_id', $ticketera->id)->orderBy('nombre')->get(['id', 'nombre']) : [],
+        ]);
     }
+
+    /**
+     * Respuestas de un ticket, ordenadas, con autor y adjuntos (3 consultas en total, sin importar la cantidad).
+     * personal_id guarda el id del usuario del staff, o el email del cliente cuando responde el cliente.
+     */
+    private function respuestasDe(TicketModel $ticket): array
+    {
+        $respuestas = TicketRespuestaModel::where('ticket_id', $ticket->id)->orderBy('created_at')->orderBy('id')->get();
+
+        $staffIds = $respuestas->pluck('personal_id')->filter(fn ($p) => is_numeric($p))->unique();
+        $staff = User::whereIn('id', $staffIds)->get(['id', 'name_and_surname', 'email'])->keyBy('id');
+        $adjuntos = $this->adjuntosDe(AdjuntoTicketResponseModel::class, $respuestas->pluck('id'));
+
+        return $respuestas->map(function ($r) use ($staff, $adjuntos) {
+            $esStaff = is_numeric($r->personal_id);
+            $usuario = $esStaff ? $staff->get((int) $r->personal_id) : null;
+
+            return [
+                'id' => $r->id,
+                'cuerpo' => $r->cuerpo,
+                'created_at' => $r->created_at?->toIso8601String(),
+                'es_staff' => $esStaff,
+                'autor' => $esStaff ? ($usuario?->name_and_surname ?? 'Staff') : $r->personal_id,
+                'autor_email' => $esStaff ? $usuario?->email : $r->personal_id,
+                'adjuntos' => $adjuntos->get($r->id, []),
+            ];
+        })->values()->all();
+    }
+
+    /**
+     * Adjuntos agrupados por id de ticket (o de respuesta), a partir de la tabla intermedia indicada
+     * (adjunto_ticket o adjunto_ticket_respuesta, que usan la columna ticket_id).
+     */
+    private function adjuntosDe(string $tablaIntermedia, $ids)
+    {
+        $vinculos = $tablaIntermedia::whereIn('ticket_id', $ids)->get(['adjunto_id', 'ticket_id']);
+        $archivos = AdjuntoModel::whereIn('id', $vinculos->pluck('adjunto_id'))->get()->keyBy('id');
+
+        return $vinculos->groupBy('ticket_id')->map(fn ($grupo) => $grupo->map(function ($v) use ($archivos) {
+            $archivo = $archivos->get($v->adjunto_id);
+            if (!$archivo) {
+                return null;
+            }
+
+            return [
+                'id' => $archivo->id,
+                'nombre' => $archivo->nombre,
+                'url' => asset($archivo->path),
+                'extension' => strtolower(pathinfo($archivo->path, PATHINFO_EXTENSION)),
+            ];
+        })->filter()->values()->all());
+    }
+
     public function ticket_response_store(Request $request)
     {
+        $request->validate(
+            ['ticket_id' => 'required|exists:ticket,id', 'detalle' => 'required|string'],
+            ['detalle.required' => 'La respuesta no puede estar vacía.']
+        );
 
         $ticket = TicketModel::where('id', $request->input('ticket_id'))->first();
         if ($ticket->estado_id != 4) {
@@ -239,45 +321,21 @@ class TicketController extends Controller
         }
     }
 
+    /**
+     * Consulta liviana que hace la pantalla del ticket cada 5 segundos.
+     * Recibe el id de la última respuesta que ya tiene la página (lastId) y el estado actual (estadoId).
+     * Antes comparaba fechas restando 3 horas a mano por la zona horaria; ahora compara ids.
+     */
     public function checkNewMessages($ticketId)
     {
-        $lastChecked = request()->query('lastChecked');
+        $lastId = (int) request()->query('lastId', 0);
+        $estadoId = (int) request()->query('estadoId', 0);
 
-        try {
-            // Obtener el último mensaje registrado para el ticket
-            $lastMessage = TicketRespuestaModel::where('ticket_id', $ticketId)
-                ->orderBy('created_at', 'desc')
-                ->first();
+        $hayNuevas = TicketRespuestaModel::where('ticket_id', $ticketId)->where('id', '>', $lastId)->exists();
+        // También avisa si otro usuario cambió el estado (cerró, detuvo o reabrió el ticket)
+        $cambioEstado = $estadoId && (int) TicketModel::where('id', $ticketId)->value('estado_id') !== $estadoId;
 
-            if (!$lastMessage) {
-                // Si no hay mensajes en la base de datos, no hay nuevos mensajes
-                return response()->json(['newMessages' => false]);
-            }
-
-            // Si no se recibe lastChecked, asumimos que siempre hay nuevos mensajes
-            if (!$lastChecked) {
-                return response()->json(['newMessages' => true]);
-            }
-
-            // Parsear la fecha recibida y restar 3 horas
-            $lastChecked = Carbon::parse($lastChecked)->subHours(3);
-
-            // Obtener la fecha del último mensaje en la base de datos
-            $lastMessageTime = $lastMessage->created_at;
-
-            // Comparar si la fecha del último mensaje es posterior a la fecha recibida
-            if ($lastMessageTime->format('Y-m-d H:i:s') === $lastChecked->format('Y-m-d H:i:s')) {
-                $newMessages = false;
-            } else {
-                $newMessages = true;
-            }
-
-            // Devuelve la respuesta indicando si hay nuevos mensajes o no
-            return response()->json(['newMessages' => $newMessages]);
-        } catch (\Exception $e) {
-            Log::error('Error al procesar la solicitud: ' . $e->getMessage());
-            return response()->json(['newMessages' => false]);
-        }
+        return response()->json(['newMessages' => $hayNuevas || $cambioEstado]);
     }
 
     public function tickets_dashboard($typeSort = null, $id = null)
@@ -316,15 +374,23 @@ class TicketController extends Controller
             }
 
             // Ejecuta la consulta y obtiene los tickets
-            $tickets = $query->get();
+            $tickets = $query->orderByDesc('created_at')->get();
         }
 
-        $estados = EstadoModel::all();
-        return view('tickets_dashboard', [
-            'tickets' => $tickets,
-            'estados' => $estados,
-            'id' => $id,
-            'isMobile' => request()->header('User-Agent') && preg_match('/Mobile|Android|iPhone/', request()->header('User-Agent'))
+        // Título según el atajo con el que se llegó (tarjeta de estado o de sub área del inicio)
+        $filtroActivo = null;
+        if ($typeSort === 'estado' && $id) {
+            $nombre = EstadoModel::find($id)?->nombre;
+            $filtroActivo = $nombre ? ($id == 1 ? "$nombre (sin sub área)" : $nombre) : null;
+        } elseif ($typeSort === 'area' && $id) {
+            $nombre = AreaModel::find($id)?->nombre;
+            $filtroActivo = $nombre ? "Sub área: $nombre (abiertos)" : null;
+        }
+
+        return Inertia::render('Tickets/Index', [
+            'tickets' => $tickets->map->toListItem()->values(),
+            'filtros' => $this->opcionesFiltrosTickets(),
+            'filtroActivo' => $filtroActivo,
         ]);
     }
 
@@ -332,14 +398,46 @@ class TicketController extends Controller
 
     public function area_estados_dashboard()
     {
-        $areas = AreaModel::where('ticketera_id', Auth::user()->ticketera_id)->get();
-        $estados = EstadoModel::all();
+        $ticketeraId = Auth::user()->ticketera_id;
 
-        // Antes se cargaba TicketModel::all() (todos los tickets del sistema) y la vista no lo usaba:
-        // los contadores se calculan con consultas count() dentro de la vista.
-        return view('area_estado_ticket_dashboard', [
-            'areas' => $areas,
+        // Tickets de la ticketera del usuario (ticketera_ticket une ticket con ticketera)
+        $base = fn () => TicketModel::join('ticketera_ticket', 'ticket.id', '=', 'ticketera_ticket.ticket_id')
+            ->where('ticketera_ticket.ticketera_id', $ticketeraId);
+
+        // Una consulta agrupada por estado en lugar de un count() por tarjeta.
+        // Los "Pendientes" (estado 1) solo cuentan los que todavía no tienen sub área.
+        $porEstado = $base()
+            ->where(fn ($q) => $q->where('ticket.estado_id', '!=', 1)->orWhereNull('ticket.area_id'))
+            ->groupBy('ticket.estado_id')
+            ->selectRaw('ticket.estado_id, COUNT(*) as total')
+            ->pluck('total', 'estado_id');
+
+        // Tickets abiertos (no cerrados) por sub área
+        $porArea = $base()
+            ->whereNotNull('ticket.area_id')
+            ->where('ticket.estado_id', '!=', 4)
+            ->groupBy('ticket.area_id')
+            ->selectRaw('ticket.area_id, COUNT(*) as total')
+            ->pluck('total', 'area_id');
+
+        $estados = EstadoModel::orderBy('id')->get()->map(fn ($estado) => [
+            'id' => $estado->id,
+            'nombre' => $estado->nombre,
+            'icon' => $estado->icon,
+            'description' => $estado->description,
+            'count' => (int) ($porEstado[$estado->id] ?? 0),
+        ]);
+
+        $areas = AreaModel::where('ticketera_id', $ticketeraId)->orderBy('nombre')->get()->map(fn ($area) => [
+            'id' => $area->id,
+            'nombre' => $area->nombre,
+            'icon' => $area->icon,
+            'pendientes' => (int) ($porArea[$area->id] ?? 0),
+        ]);
+
+        return Inertia::render('Dashboard/Home', [
             'estados' => $estados,
+            'areas' => $areas,
         ]);
     }
 
@@ -405,18 +503,25 @@ class TicketController extends Controller
 
         $ticket = TicketModel::find($id);
 
-        $ticket->estado_id = 1; //Cerrado
+        $request->validate(
+            ['reopenMotivo' => 'required|string|max:50'],
+            ['reopenMotivo.required' => 'Indicá el motivo para reabrir el ticket.', 'reopenMotivo.max' => 'El motivo puede tener como máximo 50 caracteres.']
+        );
+
+        $ticket->estado_id = 1; //Pendiente
         $ticket->reopenMotivo = $request->input('reopenMotivo');
         $ticket->save();
-        $email = ClienteModel::find($ticket->cliente_id)->email;
 
-        $emailsAgents = User::where('ticketera_id', $request->input('ticketera_id'))->where('recibe_emails', 1)->get()->pluck('email')->toArray();
+        // La ticketera se toma del ticket. Antes se leía de un campo 'ticketera_id' que el formulario
+        // no enviaba, así que el aviso de reapertura no le llegaba a ningún agente.
+        $ticketeraId = $ticket->ticketera()->first()?->id;
+        $emailsAgents = User::where('ticketera_id', $ticketeraId)->where('recibe_emails', 1)->get()->pluck('email')->toArray();
         // Un solo envío con todos los agentes en copia oculta, en lugar de un correo por agente
         if (!empty($emailsAgents)) {
             Mail::to(config('mail.from.address'))->bcc($emailsAgents)->send(new ticketReopen($ticket));
         }
 
-        return redirect()->route('ticket.gest', ['id' => $ticket->id]);
+        return redirect()->route('ticket.gest', ['id' => $ticket->id])->with('success', 'Ticket reabierto.');
     }
 
     public function send_restore_email(Request $request)

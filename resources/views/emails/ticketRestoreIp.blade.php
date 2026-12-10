@@ -48,7 +48,8 @@
 <body>
     <p><strong>Estimado {{ ClienteModel::find($ticket->cliente_id)->email }}</strong></p>
     <h3>Para acceder al ticket ingrese al siguiente botón:</h3>
-    <a href="{{ route('restore.ticket_access', ['id' => $ticket->id]) }}" class="btn btn-primary">Obtener acceso al ticket
+    {{-- Link firmado: vence en 24 horas y no se puede armar a mano --}}
+    <a href="{{ url()->temporarySignedRoute('restore.ticket_access', now()->addDay(), ['id' => $ticket->id]) }}" class="btn btn-primary">Obtener acceso al ticket
         #{{ $ticket->id }}</a>
     <h3>¿Porque sucedio esto?</h3>
     <p>- Por seguridad los ticket solo se pueden acceder desde el dispositivo en el que fueron creados.</p>
