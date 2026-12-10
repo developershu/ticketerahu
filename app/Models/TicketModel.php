@@ -27,6 +27,33 @@ class TicketModel extends Model
         'device_ip'
     ];
 
+    // Relaciones "pertenece a": permiten usar $ticket->cliente->email en lugar de
+    // ClienteModel::find($ticket->cliente_id)->email, y cargarlas todas juntas con with().
+    public function cliente()
+    {
+        return $this->belongsTo(ClienteModel::class, 'cliente_id');
+    }
+
+    public function tipoProblema()
+    {
+        return $this->belongsTo(TipoProblemaModel::class, 'tipo_problema_id');
+    }
+
+    public function departamento()
+    {
+        return $this->belongsTo(DepartamentoModel::class, 'departamento_id');
+    }
+
+    public function area()
+    {
+        return $this->belongsTo(AreaModel::class, 'area_id');
+    }
+
+    public function estado()
+    {
+        return $this->belongsTo(EstadoModel::class, 'estado_id');
+    }
+
     public function ticketera()
     {
         return $this->hasOneThrough(

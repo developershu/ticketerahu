@@ -144,23 +144,23 @@
                                                         </td>
                                                         <td
                                                             class="py-3 px-6 text-left text-md whitespace-nowrap block sm:table-cell">
-                                                            {{ ClienteModel::find($ticket->cliente_id)->email }}
+                                                            {{ $ticket->cliente?->email }}
                                                         </td>
                                                         <td
                                                             class="py-3 px-6 text-left text-md whitespace-nowrap block sm:table-cell">
-                                                            {{ TipoProblemaModel::find($ticket->tipo_problema_id)->nombre }}
+                                                            {{ $ticket->tipoProblema?->nombre }}
                                                         </td>
                                                         <td
                                                             class="py-3 px-6 text-left text-md whitespace-nowrap block sm:table-cell">
-                                                            {{ DepartamentoModel::find($ticket->departamento_id)->nombre }}
+                                                            {{ $ticket->departamento?->nombre }}
                                                         </td>
                                                         <td
                                                             class="py-3 px-6 text-left text-md whitespace-nowrap block sm:table-cell">
-                                                            {{ AreaModel::find($ticket->area_id)->nombre ?? 'Sub área no asignada' }}
+                                                            {{ $ticket->area?->nombre ?? 'Sub área no asignada' }}
                                                         </td>
                                                         <td
                                                             class="py-3 px-6 text-left text-md whitespace-nowrap block sm:table-cell">
-                                                            {{ EstadoModel::find($ticket->estado_id)->nombre }}
+                                                            {{ $ticket->estado?->nombre }}
                                                         </td>
                                                     </tr>
                                                 @endforeach

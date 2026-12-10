@@ -126,7 +126,9 @@ class TicketController extends Controller
             $email = $request->input('email');
             $cliente_id = ClienteModel::where('email', $email)->first();
             if ($cliente_id) {
-                $tickets = TicketModel::where('cliente_id', $cliente_id->id)->get();
+                $tickets = TicketModel::with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado'])
+                    ->where('cliente_id', $cliente_id->id)
+                    ->get();
             }
         }
         $ticketeras = DashboardTicketModel::all();
@@ -279,7 +281,9 @@ class TicketController extends Controller
             $tickets = collect(); // Colección vacía si no hay IDs
         } else {
             // Inicia la consulta para obtener los tickets
-            $query = TicketModel::whereIn('id', $tickets_id);
+            // with(): trae cliente, tipo de problema, etc. en una consulta por tabla, en vez de una por ticket
+            $query = TicketModel::with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado'])
+                ->whereIn('id', $tickets_id);
 
             // Si sortArea no es 0, filtra por area_id
             if ($typeSort === 'area') {
@@ -314,12 +318,12 @@ class TicketController extends Controller
     {
         $areas = AreaModel::where('ticketera_id', Auth::user()->ticketera_id)->get();
         $estados = EstadoModel::all();
-        $tickets = TicketModel::all();
 
+        // Antes se cargaba TicketModel::all() (todos los tickets del sistema) y la vista no lo usaba:
+        // los contadores se calculan con consultas count() dentro de la vista.
         return view('area_estado_ticket_dashboard', [
             'areas' => $areas,
             'estados' => $estados,
-            'tickets' => $tickets
         ]);
     }
 

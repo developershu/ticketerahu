@@ -17,9 +17,9 @@
 
 <div class="ticket bg-white shadow-md rounded-xl w-full p-4 flex flex-col gap-3 lg:grid lg:grid-cols-[auto_120px_1fr_100px] lg:gap-2 lg:items-center transition-all duration-300 ease-in-out"
     style="text-decoration: none !important; cursor: pointer;" data-id="{{ $ticket->id }}"
-    data-email="{{ ClienteModel::find($ticket->cliente_id)->email }}" data-fecha="{{ $ticket->created_at->format('Y-m-d') }}"
-    data-problema="{{ TipoProblemaModel::find($ticket->tipo_problema_id)->nombre }}" data-departamento="{{ DepartamentoModel::find($ticket->departamento_id)->nombre }}"
-    data-estado="{{ EstadoModel::find($ticket->estado_id)->nombre }}"
+    data-email="{{ $ticket->cliente?->email }}" data-fecha="{{ $ticket->created_at->format('Y-m-d') }}"
+    data-problema="{{ $ticket->tipoProblema?->nombre }}" data-departamento="{{ $ticket->departamento?->nombre }}"
+    data-estado="{{ $ticket->estado?->nombre }}"
     onclick="window.location.href='{{ route('ticket.gest', ['id' => $ticket->id]) }}';">
 
     <!-- Ícono del ticket -->
@@ -42,19 +42,19 @@
         </div>
         <div class="flex items-center gap-2 lg:gap-1">
             <i class="fa-solid fa-user text-gray-500"></i>
-            <span class="text-sm lg:text-xs">{{ ClienteModel::find($ticket->cliente_id)->email }}</span>
+            <span class="text-sm lg:text-xs">{{ $ticket->cliente?->email }}</span>
         </div>
         <div class="flex items-center gap-2 lg:gap-1">
             <i class="fa-solid fa-triangle-exclamation text-gray-500"></i>
-            <span class="text-sm lg:text-xs">{{ TipoProblemaModel::find($ticket->tipo_problema_id)->nombre }}</span>
+            <span class="text-sm lg:text-xs">{{ $ticket->tipoProblema?->nombre }}</span>
         </div>
         <div class="flex items-center gap-2 lg:gap-1">
             <i class="fa-solid fa-building text-gray-500"></i>
-            <span class="text-sm lg:text-xs">{{ DepartamentoModel::find($ticket->departamento_id)->nombre }}</span>
+            <span class="text-sm lg:text-xs">{{ $ticket->departamento?->nombre }}</span>
         </div>
         <div class="flex items-center gap-2 lg:gap-1">
             <i class="fa-solid fa-hourglass-end text-gray-500"></i>
-            <span class="text-sm lg:text-xs">{{ EstadoModel::find($ticket->estado_id)->nombre }}</span>
+            <span class="text-sm lg:text-xs">{{ $ticket->estado?->nombre }}</span>
         </div>
     </div>
     <a href="{{ route('ticket.gest', ['id' => $ticket->id]) }}"
