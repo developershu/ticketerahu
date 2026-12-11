@@ -4,9 +4,7 @@ use App\Http\Controllers\DepartamentoController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
-use App\Http\Controllers\ImageController;
 use App\Http\Controllers\UsuarioController;
-use App\Http\Controllers\VideoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\CheckUserRole;
 use App\Http\Middleware\CheckUserAccess;
@@ -29,15 +27,8 @@ Route::post('/tickets/create_ticket', [TicketController::class, 'store'])->name(
 Route::get('/mis_tickets', [TicketController::class, 'show_own_tickets'])->name('ticket.show');
 Route::get('/view/{id?}', [TicketController::class, 'gest_ticket'])->name('ticket.gest');
 
-Route::post('/estado/agregar', [TicketController::class, 'agregarEstado'])->name('estado.agregar');
-Route::post('/estado/eliminar', [TicketController::class, 'eliminarEstado'])->name('estado.eliminar');
-
-Route::post('/upload-image', [ImageController::class, 'store'])->name('imgUpload');
-Route::post('video-upload', [VideoController::class, 'store'])->name('videoUpload');
-
 Route::post('/tickets/gest_alert/response', [TicketController::class, 'ticket_response_store'])->name('ticket.response');
 Route::get('/ticket/{ticketId}/new-messages', [TicketController::class, 'checkNewMessages'])->name('ticket.checkNewMessages');
-Route::get('/mis_tickets', [TicketController::class, 'show_own_tickets'])->name('ticket.show');
 Route::post('/reopen', [TicketController::class, 'reopen_ticket'])->name('ticket.reopen');
 
 Route::post('/login-check', [AuthenticatedSessionController::class, 'checkLogin'])->name('login.check');
@@ -48,8 +39,8 @@ Route::get('/user_guide/{id}', [UserGuideController::class, 'guide'])->name('gui
 
 
 
-// Rutas protegidas con 'auth' y 'verified'
-Route::middleware(['auth', 'verified', CheckUserAccess::class])->group(function () {
+// Rutas protegidas: usuario con sesión y cuenta validada (CheckUserAccess)
+Route::middleware(['auth', CheckUserAccess::class])->group(function () {
 
     // Rutas para Agente
     Route::middleware([CheckUserRole::class . ':1,2'])->group(function () {

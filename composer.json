@@ -10,7 +10,6 @@
         "laravel/framework": "^11.9",
         "laravel/tinker": "^2.9",
         "nesbot/carbon": "^3.8",
-        "phpoffice/phpspreadsheet": "^2.2",
         "tightenco/ziggy": "^2.7"
     },
     "require-dev": {

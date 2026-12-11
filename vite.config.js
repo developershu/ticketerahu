@@ -9,9 +9,6 @@ export default defineConfig({
                 'resources/css/app.css',
                 // Punto de entrada de React (páginas Inertia)
                 'resources/js/app.jsx',
-                // Punto de entrada viejo, lo usan las vistas Blade que todavía no se migraron.
-                // Se quita en la etapa de limpieza.
-                'resources/js/app.js',
             ],
             refresh: true,
         }),
