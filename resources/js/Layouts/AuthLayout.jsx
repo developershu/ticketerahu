@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { FlashMessages } from '@/Components/Alert';
+import { asset } from '@/utils/asset';
 
 /**
  * Layout para login, registro y contraseñas.
@@ -20,7 +21,7 @@ export default function AuthLayout({ title, subtitle = null, footer = null, chil
             <aside className="relative flex shrink-0 flex-col overflow-hidden bg-brand-600 px-6 py-6 text-white sm:px-10 lg:min-h-screen lg:w-1/2 lg:px-16 lg:py-12 xl:px-24">
                 <Link href={route('ticketera.dashboard')} className="relative z-10 self-start">
                     {/* Los PNG son negros con fondo transparente: el filtro los pasa a blanco */}
-                    <img src="/images/hu_logo2.png" alt="Hospital Universitario" className="h-10 w-auto brightness-0 invert lg:h-14" />
+                    <img src={asset('images/hu_logo2.png')} alt="Hospital Universitario" className="h-10 w-auto brightness-0 invert lg:h-14" />
                 </Link>
 
                 <div className="relative z-10 hidden flex-1 flex-col justify-center lg:flex">
@@ -35,7 +36,7 @@ export default function AuthLayout({ title, subtitle = null, footer = null, chil
 
                 {/* Isotipo grande de fondo, decorativo */}
                 <img
-                    src="/images/hu_icon.png"
+                    src={asset('images/hu_icon.png')}
                     alt=""
                     aria-hidden="true"
                     className="pointer-events-none absolute -bottom-20 -right-20 hidden w-[30rem] select-none opacity-[0.07] brightness-0 invert lg:block"

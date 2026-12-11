@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import Dropdown from '@/Components/Dropdown';
 import { FlashMessages } from '@/Components/Alert';
+import { asset } from '@/utils/asset';
 
 /**
  * Links del menú. `routes` son los nombres de ruta que marcan el link como activo.
@@ -60,7 +61,7 @@ function MobileLink({ href, icon, children, active = false, ...props }) {
 
 /** Isologotipo en blanco para fondo azul (los PNG son negros con fondo transparente: el filtro los pasa a blanco). */
 function Logo() {
-    return <img src="/images/hu_logo.png" alt="Ticketera Hospital Universitario" className="h-10 w-auto brightness-0 invert" />;
+    return <img src={asset('images/hu_logo.png')} alt="Ticketera Hospital Universitario" className="h-10 w-auto brightness-0 invert" />;
 }
 
 /**

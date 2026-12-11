@@ -14,4 +14,15 @@ export default defineConfig({
         }),
         react(),
     ],
+    // Las rutas a otros archivos del build que se escriben dentro del JS (precarga de las
+    // páginas) se generan relativas al archivo que las pide, no fijas a "/build/...".
+    // Así funciona también dentro de una subcarpeta (http://IP/ticketeraHU/public).
+    experimental: {
+        renderBuiltUrl(filename, { hostType }) {
+            if (hostType === 'js') {
+                return { relative: true };
+            }
+            return undefined;
+        },
+    },
 });
