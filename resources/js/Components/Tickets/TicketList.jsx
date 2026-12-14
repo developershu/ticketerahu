@@ -4,7 +4,9 @@ import Table from '@/Components/Table';
 import EmptyState from '@/Components/EmptyState';
 import { EstadoBadge } from '@/Components/Badge';
 import { Input, Select } from '@/Components/Form';
-import { formatDateTime, toDateInput } from '@/utils/format';
+import { formatDateTime, sinAcentos, toDateInput } from '@/utils/format';
+
+const SIN_FILTROS = { texto: '', fecha: '', problema: '', departamento: '', estado: '' };
 
 /**
  * Listado de tickets con filtros. Lo usan "Mis tickets" (público) y el listado del staff.
@@ -16,26 +18,41 @@ import { formatDateTime, toDateInput } from '@/utils/format';
  * - actions: función opcional (ticket) => JSX para una columna de acciones (ej. botón "Cerrar")
  * - showCliente: mostrar la columna de email del cliente
  *
- * Los filtros funcionan en el navegador sobre los tickets recibidos, igual que antes.
+ * Los filtros funcionan en el navegador sobre todos los tickets recibidos (no hay paginación).
+ * El buscador ignora mayúsculas y acentos; los demás filtros van en un panel desplegable
+ * y los aplicados se muestran como etiquetas que se pueden quitar.
  * La paginación con filtros en el servidor queda para una etapa posterior.
  */
 export default function TicketList({ tickets, filtros, actions = null, showCliente = true, emptyTitle = 'No hay tickets', emptyDescription = null }) {
-    const [f, setF] = useState({ texto: '', fecha: '', problema: '', departamento: '', estado: '' });
+    const [f, setF] = useState(SIN_FILTROS);
+    const [panelAbierto, setPanelAbierto] = useState(false);
     const set = (key) => (e) => setF((prev) => ({ ...prev, [key]: e.target.value }));
+    const quitar = (key) => setF((prev) => ({ ...prev, [key]: '' }));
 
     const hayFiltros = Object.values(f).some(Boolean);
 
+    // Filtros del panel que están aplicados, para mostrarlos como etiquetas que se pueden quitar
+    const nombreEstado = (id) => filtros.estados.find((e) => String(e.id) === id)?.nombre ?? id;
+    const aplicados = [
+        f.fecha && { key: 'fecha', label: `Fecha: ${f.fecha.split('-').reverse().join('/')}` },
+        f.problema && { key: 'problema', label: `Problema: ${f.problema}` },
+        f.departamento && { key: 'departamento', label: `Departamento: ${f.departamento}` },
+        f.estado && { key: 'estado', label: `Estado: ${nombreEstado(f.estado)}` },
+    ].filter(Boolean);
+
     const filtrados = useMemo(() => {
-        const texto = f.texto.trim().toLowerCase().replace(/^#/, '');
+        // Sin mayúsculas ni acentos: "medico" encuentra "Médico"
+        const texto = sinAcentos(f.texto.trim().toLowerCase().replace(/^#/, ''));
+        const contiene = (valor) => sinAcentos((valor ?? '').toLowerCase()).includes(texto);
         return tickets.filter(
             (t) =>
-                (!texto || String(t.id) === texto || (t.asunto ?? '').toLowerCase().includes(texto)) &&
+                (!texto || String(t.id) === texto || contiene(t.asunto) || (showCliente && contiene(t.cliente_email))) &&
                 (!f.fecha || toDateInput(t.created_at) === f.fecha) &&
                 (!f.problema || t.tipo_problema === f.problema) &&
                 (!f.departamento || t.departamento === f.departamento) &&
                 (!f.estado || String(t.estado?.id) === f.estado)
         );
-    }, [tickets, f]);
+    }, [tickets, f, showCliente]);
 
     const goTo = (ticket) => router.visit(route('ticket.gest', { id: ticket.id }));
 
@@ -45,43 +62,99 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
 
     return (
         <div>
-            {/* Filtros */}
-            <div className="grid gap-3 border-b border-gray-100 p-4 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="relative">
-                    <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400" />
-                    <Input value={f.texto} onChange={set('texto')} placeholder="Buscar por N° o asunto" className="pl-8" />
+            {/* Buscador + botón que despliega los filtros */}
+            <div className="space-y-3 border-b border-gray-100 p-4">
+                <div className="flex gap-2">
+                    <div className="relative flex-1">
+                        <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400" />
+                        <Input
+                            value={f.texto}
+                            onChange={set('texto')}
+                            placeholder={showCliente ? 'Buscar por N°, asunto o correo' : 'Buscar por N° o asunto'}
+                            className="pl-8 pr-8"
+                        />
+                        {f.texto && (
+                            <button
+                                type="button"
+                                onClick={() => quitar('texto')}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 px-1 text-gray-400 hover:text-gray-600"
+                                aria-label="Borrar búsqueda"
+                            >
+                                <i className="fa-solid fa-xmark text-sm" />
+                            </button>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setPanelAbierto((v) => !v)}
+                        aria-expanded={panelAbierto}
+                        className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition ${
+                            panelAbierto || aplicados.length
+                                ? 'border-brand-600 bg-brand-50 text-brand-700'
+                                : 'border-gray-300 bg-white text-ink hover:border-brand-600 hover:text-brand-700'
+                        }`}
+                    >
+                        <i className="fa-solid fa-sliders text-xs" />
+                        <span className="hidden sm:inline">Filtros</span>
+                        {aplicados.length > 0 && (
+                            <span className="rounded-full bg-brand-600 px-1.5 text-xs leading-5 text-white">{aplicados.length}</span>
+                        )}
+                    </button>
                 </div>
-                <Input type="date" value={f.fecha} onChange={set('fecha')} aria-label="Fecha" />
-                <Select
-                    value={f.problema}
-                    onChange={set('problema')}
-                    placeholder="Todos los problemas"
-                    options={filtros.tiposProblema.map((n) => ({ value: n, label: n }))}
-                />
-                <Select
-                    value={f.departamento}
-                    onChange={set('departamento')}
-                    placeholder="Todos los departamentos"
-                    options={filtros.departamentos.map((n) => ({ value: n, label: n }))}
-                />
-                <Select
-                    value={f.estado}
-                    onChange={set('estado')}
-                    placeholder="Todos los estados"
-                    options={filtros.estados.map((e) => ({ value: String(e.id), label: e.nombre }))}
-                />
+
+                {panelAbierto && (
+                    <div className="grid gap-3 rounded-xl bg-gray-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <Input type="date" value={f.fecha} onChange={set('fecha')} aria-label="Fecha" />
+                        <Select
+                            value={f.problema}
+                            onChange={set('problema')}
+                            placeholder="Todos los problemas"
+                            options={filtros.tiposProblema.map((n) => ({ value: n, label: n }))}
+                        />
+                        <Select
+                            value={f.departamento}
+                            onChange={set('departamento')}
+                            placeholder="Todos los departamentos"
+                            options={filtros.departamentos.map((n) => ({ value: n, label: n }))}
+                        />
+                        <Select
+                            value={f.estado}
+                            onChange={set('estado')}
+                            placeholder="Todos los estados"
+                            options={filtros.estados.map((e) => ({ value: String(e.id), label: e.nombre }))}
+                        />
+                    </div>
+                )}
+
+                {/* Solo los filtros aplicados, cada uno se quita con la X */}
+                {aplicados.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                        {aplicados.map((a) => (
+                            <span
+                                key={a.key}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100"
+                            >
+                                {a.label}
+                                <button
+                                    type="button"
+                                    onClick={() => quitar(a.key)}
+                                    className="flex h-4 w-4 items-center justify-center rounded-full hover:bg-brand-100"
+                                    aria-label={`Quitar ${a.label}`}
+                                >
+                                    <i className="fa-solid fa-xmark text-[10px]" />
+                                </button>
+                            </span>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <div className="flex items-center justify-between px-4 py-2 text-xs text-gray-500">
                 <span>
-                    {filtrados.length} de {tickets.length} tickets
+                    {hayFiltros ? `${filtrados.length} de ${tickets.length} tickets` : `${tickets.length} tickets`}
                 </span>
                 {hayFiltros && (
-                    <button
-                        type="button"
-                        onClick={() => setF({ texto: '', fecha: '', problema: '', departamento: '', estado: '' })}
-                        className="font-medium text-brand-600 hover:underline"
-                    >
+                    <button type="button" onClick={() => setF(SIN_FILTROS)} className="font-medium text-brand-600 hover:underline">
                         Limpiar filtros
                     </button>
                 )}
