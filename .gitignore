@@ -21,3 +21,5 @@ yarn-error.log
 *.sql
 # Capturas y registros del navegador de pruebas (Playwright)
 /.playwright-mcp
+# Documentos de trabajo, solo en esta PC
+/docs
