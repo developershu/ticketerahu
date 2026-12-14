@@ -2,15 +2,10 @@
 
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Queue\SerializesModels;
 use App\Models\TicketModel;
 
-class ticketResponsed extends Mailable
+class ticketResponsed extends CorreoEnCola
 {
-    use Queueable, SerializesModels;
-
     public $ticket;
 
     /**

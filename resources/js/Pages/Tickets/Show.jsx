@@ -17,7 +17,7 @@ const DETENIDO = 5;
 
 /**
  * Pantalla de un ticket: datos, conversación, respuesta y acciones del staff.
- * La ven el cliente (desde su dispositivo) y el staff con sesión.
+ * La puede ver cualquiera que tenga el link; las acciones de gestión son solo para el staff.
  */
 export default function Show({ ticket, respuestas, puedeGestionar, ticketeras, areas }) {
     const cerrado = ticket.estado?.id === CERRADO;
@@ -138,10 +138,20 @@ const iconosPorExtension = {
     gif: 'fa-file-image text-purple-500',
     webp: 'fa-file-image text-purple-500',
     mp4: 'fa-file-video text-pink-500',
+    webm: 'fa-file-video text-pink-500',
+    mov: 'fa-file-video text-pink-500',
+    avi: 'fa-file-video text-pink-500',
+    mkv: 'fa-file-video text-pink-500',
+    m4v: 'fa-file-video text-pink-500',
+    '3gp': 'fa-file-video text-pink-500',
     zip: 'fa-file-zipper text-amber-600',
     rar: 'fa-file-zipper text-amber-600',
     txt: 'fa-file-lines text-gray-500',
 };
+
+// Los que el navegador sabe mostrar se abren en otra pestaña; el resto se descarga con su nombre original
+// (en el servidor se guardan con un nombre al azar).
+const SE_VEN_EN_EL_NAVEGADOR = ['pdf', 'txt', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'webm', 'm4v'];
 
 function Adjuntos({ adjuntos }) {
     if (!adjuntos?.length) return null;
@@ -154,6 +164,7 @@ function Adjuntos({ adjuntos }) {
                     href={a.url}
                     target="_blank"
                     rel="noreferrer"
+                    download={SE_VEN_EN_EL_NAVEGADOR.includes(a.extension) ? undefined : a.nombre}
                     className="flex max-w-full items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:border-brand-300 hover:bg-brand-50"
                 >
                     <i className={`fa-solid ${iconosPorExtension[a.extension] ?? 'fa-file text-gray-400'}`} />
@@ -217,7 +228,7 @@ function Responder({ ticket, puedeGestionar }) {
                     <RichTextEditor value={form.data.detalle} onChange={(html) => form.setData('detalle', html)} placeholder="Escribí tu respuesta..." />
                     <InputError message={form.errors.detalle} />
                 </div>
-                <FileUpload files={form.data.files} onChange={(files) => form.setData('files', files)} />
+                <FileUpload files={form.data.files} onChange={(files) => form.setData('files', files)} errors={form.errors} />
 
                 <div className="flex flex-wrap justify-end gap-2">
                     {puedeGestionar && (

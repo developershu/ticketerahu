@@ -25,16 +25,27 @@ use App\Models\TicketRespuestaModel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class TicketController extends Controller
 {
     // Ticketera que pide "Tipo de problema" al crear un ticket (antes estaba fijo en la vista: $data['id'] == 4)
     private const TICKETERA_CON_TIPO_PROBLEMA = 4;
+
+    // Adjuntos permitidos. La lista también está en resources/js/Components/FileUpload.jsx (aviso al usuario).
+    // No agregar php, html, svg ni similares: la carpeta de adjuntos es pública y el servidor podría ejecutarlos.
+    private const ADJUNTO_EXTENSIONES = [
+        'jpg', 'jpeg', 'png', 'gif', 'webp',
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'zip',
+        'mp4', 'webm', 'mov', 'avi', 'mkv', 'm4v', '3gp',
+    ];
+    private const ADJUNTO_MAX_MB = 50;
 
     public function index()
     {
@@ -62,8 +73,10 @@ class TicketController extends Controller
             'asunto' => 'required|string|max:75',
             'detalle' => 'required|string',
             'departamento_id' => 'required|exists:departamento,id',
-            'email' => 'required|exists:cliente,email'
+            'email' => 'required|exists:cliente,email',
+            ...$this->reglasAdjuntos(),
         ], [
+            ...$this->mensajesAdjuntos(),
             'ticketera_id.required' => 'No se indicó la ticketera.',
             'asunto.required' => 'Debe ingresar un asunto.',
             'asunto.max' => 'El asunto puede tener como máximo 75 caracteres.',
@@ -90,14 +103,7 @@ class TicketController extends Controller
         // Manejo de archivos subidos desde el campo "files"
         if ($request->hasFile('files')) {
             foreach ($request->file('files') as $file) {
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $path = $file->storeAs('tickets_files', $filename, 'public'); // Guarda el archivo
-
-                // Guarda el archivo en la tabla 'adjunto'
-                $adjunto = AdjuntoModel::create([
-                    'nombre' => $filename,
-                    'path' => "storage/" . $path
-                ]);
+                $adjunto = $this->guardarAdjunto($file);
 
                 // Vincula el adjunto al ticket
                 AdjuntoTicketModel::create([
@@ -157,27 +163,8 @@ class TicketController extends Controller
         $ticket = TicketModel::with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado'])->findOrFail($id);
         $ticketera = $ticket->ticketera()->first();
 
-        // Acceso (misma regla que antes): el staff logueado siempre entra; un visitante solo desde el
-        // dispositivo (IP) con el que se creó el ticket, si el ticket tiene una IP registrada.
-        if ($ticket->device_ip && !Auth::check() && $ticket->device_ip != $request->ip()) {
-            return Inertia::render('Errors/Unauthorized', [
-                'mensaje' => 'Este ticket solo se puede ver desde el dispositivo con el que se creó.',
-                'acciones' => [
-                    [
-                        'texto' => 'Restablecer acceso',
-                        'url' => route('send.restore_email_ip', ['id' => $ticket->id]),
-                        'descripcion' => 'Te enviamos un correo al email del ticket para habilitar este dispositivo.',
-                        'icono' => 'fa-envelope',
-                    ],
-                    [
-                        'texto' => 'Iniciar sesión',
-                        'url' => route('login'),
-                        'descripcion' => 'Si sos parte del staff, iniciá sesión para ver el ticket.',
-                        'icono' => 'fa-right-to-bracket',
-                    ],
-                ],
-            ]);
-        }
+        // Cualquiera que tenga el link puede ver el ticket. Antes un visitante solo entraba desde la IP
+        // con la que se creó; se quitó por decisión del área (además, en Docker la IP puede no ser la real).
 
         $user = Auth::user();
         // Los botones de gestión (cerrar, detener, reasignar...) solo para el staff de la ticketera del ticket
@@ -263,32 +250,30 @@ class TicketController extends Controller
     public function ticket_response_store(Request $request)
     {
         $request->validate(
-            ['ticket_id' => 'required|exists:ticket,id', 'detalle' => 'required|string'],
-            ['detalle.required' => 'La respuesta no puede estar vacía.']
+            ['ticket_id' => 'required|exists:ticket,id', 'detalle' => 'required|string', ...$this->reglasAdjuntos()],
+            ['detalle.required' => 'La respuesta no puede estar vacía.', ...$this->mensajesAdjuntos()]
         );
 
         $ticket = TicketModel::where('id', $request->input('ticket_id'))->first();
         if ($ticket->estado_id != 4) {
             $cliente_id = TicketModel::where('id', $request->input('ticket_id'))->first()->cliente_id;
             $email = ClienteModel::find($cliente_id)->email;
-            if (Auth::id() == null) {
-                $personal_id = ClienteModel::find($cliente_id)->email;
+            // Responde el cliente si no hay sesión, o si un usuario del staff contesta un ticket que pidió él mismo
+            // (el email de su cuenta es el del ticket). Antes se decidía comparando la IP.
+            if (!Auth::check() || strcasecmp(Auth::user()->email, $email) === 0) {
+                $personal_id = $email;
                 $ticket->estado_id = 2; //Respondido por cliente
                 $ticket->save();
             } else {
-                if ($ticket->device_ip == $request->ip()) {
-                    $personal_id = ClienteModel::find($cliente_id)->email;
-                    $ticket->estado_id = 2; //Respondido por cliente
-                } else {
-                    $personal_id = Auth::id();
-                    $ticket->estado_id = 3; //Respondido por staff
-                    if ($email == 'direccion.administrativa@hospital.uncu.edu.ar') { //se redireccionan los tickets provenientes de direccion.administrativa@hospital.uncu.edu.ar 
-                        Mail::to('direccionadministrativa@hospital.uncu.edu.ar')->send(new ticketResponsed($ticket));
-                    } else {
-                        Mail::to($email)->send(new ticketResponsed($ticket));
-                    }
-                }
+                $personal_id = Auth::id();
+                $ticket->estado_id = 3; //Respondido por staff
+                // Se guarda antes de encolar el correo, que muestra el estado leyéndolo de la base
                 $ticket->save();
+                if ($email == 'direccion.administrativa@hospital.uncu.edu.ar') { //se redireccionan los tickets provenientes de direccion.administrativa@hospital.uncu.edu.ar
+                    Mail::to('direccionadministrativa@hospital.uncu.edu.ar')->send(new ticketResponsed($ticket));
+                } else {
+                    Mail::to($email)->send(new ticketResponsed($ticket));
+                }
             }
             $ticket_response = TicketRespuestaModel::create([
                 'ticket_id' => $request->input('ticket_id'),
@@ -299,14 +284,7 @@ class TicketController extends Controller
             // Manejo de archivos subidos desde el campo "files"
             if ($request->hasFile('files')) {
                 foreach ($request->file('files') as $file) {
-                    $filename = time() . '_' . $file->getClientOriginalName();
-                    $path = $file->storeAs('tickets_files', $filename, 'public'); // Guarda el archivo
-
-                    // Guarda el archivo en la tabla 'adjunto'
-                    $adjunto = AdjuntoModel::create([
-                        'nombre' => $filename,
-                        'path' => "storage/" . $path
-                    ]);
+                    $adjunto = $this->guardarAdjunto($file);
 
                     // Vincula el adjunto al ticket
                     AdjuntoTicketResponseModel::create([
@@ -576,6 +554,41 @@ class TicketController extends Controller
         $ticket->save();
 
         return redirect()->route('ticket.gest', ['id' => $ticket->id])->with('success', 'Ticket enviado a pendientes exitosamente.');
+    }
+
+    private function reglasAdjuntos(): array
+    {
+        return [
+            'files' => 'nullable|array',
+            'files.*' => ['file', 'extensions:' . implode(',', self::ADJUNTO_EXTENSIONES), 'max:' . self::ADJUNTO_MAX_MB * 1024],
+        ];
+    }
+
+    private function mensajesAdjuntos(): array
+    {
+        return [
+            'files.*.extensions' => 'Hay un archivo de un tipo no permitido. Se aceptan imágenes, videos, PDF, Word, Excel, CSV, TXT y ZIP.',
+            'files.*.max' => 'Cada archivo puede pesar hasta ' . self::ADJUNTO_MAX_MB . ' MB.',
+            // "uploaded" y "file": PHP rechazó la subida (por ejemplo, supera upload_max_filesize del php.ini)
+            'files.*.uploaded' => 'No se pudo subir uno de los archivos. Puede que sea demasiado pesado.',
+            'files.*.file' => 'No se pudo subir uno de los archivos.',
+        ];
+    }
+
+    /**
+     * Guarda un archivo ya validado y crea su registro.
+     * En el disco lleva un nombre al azar (no se puede adivinar el link ni elegir el nombre del archivo);
+     * el nombre original queda en la base, para mostrarlo.
+     */
+    private function guardarAdjunto(UploadedFile $file): AdjuntoModel
+    {
+        $filename = Str::random(40) . '.' . strtolower($file->getClientOriginalExtension());
+        $path = $file->storeAs('tickets_files', $filename, 'public');
+
+        return AdjuntoModel::create([
+            'nombre' => mb_substr($file->getClientOriginalName(), -255),
+            'path' => 'storage/' . $path,
+        ]);
     }
 
     /**

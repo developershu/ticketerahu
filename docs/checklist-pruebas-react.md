@@ -22,6 +22,8 @@ Antes de empezar:
 - [ ] El buscador de departamento encuentra sin acentos (ej. "clinica" → "Clínica…").
 - [ ] Solo en la ticketera de TICS (id 4) pide "Tipo de problema".
 - [ ] Adjuntar archivos arrastrando y con el botón; se pueden quitar antes de enviar.
+- [ ] Adjuntar un video de casi 50 MB → se sube y se puede abrir desde el ticket.
+- [ ] Un archivo de más de 50 MB o de un tipo no permitido (ej. `.php`, `.exe`) → aviso en el momento y no se agrega.
 - [ ] Al enviar, abre la pantalla del ticket creado con el mensaje de éxito.
 - [ ] 📧 Llegan el correo al cliente y **un solo** correo a los agentes (en copia oculta).
 
@@ -30,7 +32,7 @@ Antes de empezar:
 - [ ] Filtros: texto (número o asunto), fecha, problema, departamento y estado; "Limpiar filtros".
 - [ ] Email sin tickets → mensaje "No se encontraron tickets" con botón para crear uno.
 
-### Pantalla del ticket como cliente (desde el mismo dispositivo con que se creó) 📱
+### Pantalla del ticket como cliente (sin sesión) 📱
 - [ ] Se ven datos, cuerpo, adjuntos (con ícono según el tipo) y respuestas.
 - [ ] Responder con texto y adjuntos → aparece la respuesta y el estado pasa a "Respondido por cliente".
 - [ ] Responder vacío → "La respuesta no puede estar vacía."
@@ -38,11 +40,14 @@ Antes de empezar:
 - [ ] 📧 Al reabrir llega el aviso a los agentes de la ticketera (**antes nunca llegaba**).
 
 ### Acceso desde otro dispositivo
-- [ ] Abrir el ticket desde otra IP sin sesión → pantalla "Acceso denegado" con "Restablecer acceso" e "Iniciar sesión".
-- [ ] "Restablecer acceso" → 📧 llega el correo con el link.
-- [ ] El link del correo funciona y habilita el dispositivo.
-- [ ] El link modificado a mano (cambiando el número) **no** funciona (error 403).
-- [ ] ⚠️ Los links de restablecer que se mandaron antes de este cambio ya no sirven (comportamiento esperado).
+- [ ] Abrir el ticket desde otra PC sin sesión → se ve normalmente (ya no se controla la IP).
+- [ ] Respuesta de un usuario del staff con sesión → "Respondido por el staff", aunque el ticket se haya creado desde su misma PC.
+- [ ] Respuesta de un usuario del staff a un ticket pedido con su propio email → "Respondido por cliente".
+
+### Correos en cola 📧
+- [ ] Con `php artisan queue:work` corriendo en otra terminal, los correos salen (en local, aparecen en el log).
+- [ ] Con el worker apagado, el ticket se crea igual; al prenderlo salen los correos pendientes.
+- [ ] Los links de los correos abren el sistema con la dirección correcta (dependen de `APP_URL`).
 
 ### Manual de usuario 📱
 - [ ] Sin sesión: solo se ven las guías para usuarios.

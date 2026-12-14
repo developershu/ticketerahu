@@ -117,8 +117,8 @@ export default function Create({ ticketera, departamentos, tiposProblema, pideTi
                             <RichTextEditor value={data.detalle} onChange={(html) => setData('detalle', html)} minHeight={200} />
                         </Field>
 
-                        <Field label="Archivos adjuntos" error={errors.files} className="md:col-span-2">
-                            <FileUpload files={data.files} onChange={(files) => setData('files', files)} />
+                        <Field label="Archivos adjuntos" className="md:col-span-2">
+                            <FileUpload files={data.files} onChange={(files) => setData('files', files)} errors={errors} />
                         </Field>
                     </div>
 
