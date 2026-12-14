@@ -38,7 +38,9 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            // Adjuntos de los tickets. En Docker, ARCHIVOS_PATH es la carpeta montada (ej. /ticketeraHU/archivos);
+            // sin esa variable se usa storage/app/public. Tiene que coincidir con 'links', más abajo.
+            'root' => env('ARCHIVOS_PATH', storage_path('app/public')),
             'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
             'throw' => false,
@@ -70,7 +72,7 @@ return [
     */
 
     'links' => [
-        public_path('storage') => storage_path('app/public'),
+        public_path('storage') => env('ARCHIVOS_PATH', storage_path('app/public')),
     ],
 
 ];
