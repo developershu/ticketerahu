@@ -15,11 +15,14 @@
  *         ))}
  *     </Table.Body>
  * </Table>
+ *
+ * fixed: columnas de ancho fijo (se indica con className en cada Th) y el texto largo pasa a la línea
+ * siguiente en vez de ensanchar la tabla. Evita el scroll horizontal.
  */
-export default function Table({ className = '', children }) {
+export default function Table({ className = '', fixed = false, children }) {
     return (
         <div className={`overflow-x-auto ${className}`}>
-            <table className="min-w-full divide-y divide-gray-200 text-sm">{children}</table>
+            <table className={`min-w-full divide-y divide-gray-200 text-sm ${fixed ? 'table-fixed' : ''}`}>{children}</table>
         </div>
     );
 }

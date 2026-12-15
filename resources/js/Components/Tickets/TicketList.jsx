@@ -6,11 +6,16 @@ import { EstadoBadge } from '@/Components/Badge';
 import { Input, Select } from '@/Components/Form';
 import { formatDateTime, sinAcentos, toDateInput } from '@/utils/format';
 
+/** "15/12/26 19:17" → ["15/12/26", "19:17"], para mostrar fecha y hora en dos líneas */
+const fechaYHora = (iso) => formatDateTime(iso).split(' ');
+
 const SIN_FILTROS = { texto: '', fecha: '', problema: '', departamento: '', estado: '' };
 
 /**
  * Listado de tickets con filtros. Lo usan "Mis tickets" (público) y el listado del staff.
- * En pantallas grandes se ve como tabla; en el celular, como tarjetas.
+ * En pantallas grandes se ve como tabla; en el celular y la tablet, como tarjetas.
+ * La tabla usa columnas de ancho fijo y agrupa datos (asunto + cliente, departamento + problema)
+ * para que entre completa sin scroll horizontal; el texto largo pasa a una segunda línea.
  *
  * Props:
  * - tickets: array de TicketModel::toListItem()
@@ -165,36 +170,50 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
             ) : (
                 <>
                     {/* Escritorio: tabla */}
-                    <div className="hidden md:block">
-                        <Table>
+                    <div className="hidden lg:block">
+                        <Table fixed>
                             <Table.Head>
-                                <Table.Th>N°</Table.Th>
-                                <Table.Th>Fecha</Table.Th>
-                                <Table.Th>Asunto</Table.Th>
-                                {showCliente && <Table.Th>Cliente</Table.Th>}
-                                <Table.Th>Problema</Table.Th>
-                                <Table.Th>Departamento</Table.Th>
-                                <Table.Th>Sub área</Table.Th>
-                                <Table.Th>Estado</Table.Th>
-                                {actions && <Table.Th />}
+                                <Table.Th className="w-20">N°</Table.Th>
+                                <Table.Th className="w-24">Fecha</Table.Th>
+                                <Table.Th>{showCliente ? 'Asunto / Cliente' : 'Asunto'}</Table.Th>
+                                <Table.Th className="w-[22%]">Departamento / Problema</Table.Th>
+                                <Table.Th className="w-[14%]">Sub área</Table.Th>
+                                <Table.Th className="w-48">Estado</Table.Th>
+                                {actions && <Table.Th className="w-32" />}
                             </Table.Head>
                             <Table.Body>
-                                {filtrados.map((t) => (
+                                {filtrados.map((t) => {
+                                    const [fecha, hora] = fechaYHora(t.created_at);
+                                    return (
                                     <Table.Row key={t.id} onClick={() => goTo(t)}>
-                                        <Table.Td className="font-semibold text-brand-700">
+                                        <Table.Td className="align-top font-semibold text-brand-700">
                                             <Link href={route('ticket.gest', { id: t.id })} onClick={(e) => e.stopPropagation()}>
                                                 #{t.id}
                                             </Link>
                                         </Table.Td>
-                                        <Table.Td className="whitespace-nowrap text-gray-500">{formatDateTime(t.created_at)}</Table.Td>
-                                        <Table.Td className="max-w-xs truncate font-medium text-gray-900">{t.asunto}</Table.Td>
-                                        {showCliente && <Table.Td className="whitespace-nowrap">{t.cliente_email}</Table.Td>}
-                                        <Table.Td className="whitespace-nowrap">{t.tipo_problema}</Table.Td>
-                                        <Table.Td className="whitespace-nowrap">{t.departamento}</Table.Td>
-                                        <Table.Td className="whitespace-nowrap">
+                                        <Table.Td className="align-top text-gray-500">
+                                            <span className="block">{fecha}</span>
+                                            <span className="block text-xs text-gray-400">{hora}</span>
+                                        </Table.Td>
+                                        <Table.Td className="align-top">
+                                            {/* Hasta 2 líneas; el texto completo aparece al pasar el mouse */}
+                                            <span className="line-clamp-2 break-words font-medium text-gray-900" title={t.asunto}>
+                                                {t.asunto}
+                                            </span>
+                                            {showCliente && (
+                                                <span className="mt-0.5 block truncate text-xs text-gray-500" title={t.cliente_email}>
+                                                    {t.cliente_email}
+                                                </span>
+                                            )}
+                                        </Table.Td>
+                                        <Table.Td className="align-top">
+                                            <span className="block break-words">{t.departamento}</span>
+                                            {t.tipo_problema && <span className="mt-0.5 block break-words text-xs text-gray-500">{t.tipo_problema}</span>}
+                                        </Table.Td>
+                                        <Table.Td className="align-top break-words">
                                             {t.area ?? <span className="text-gray-400">Sin asignar</span>}
                                         </Table.Td>
-                                        <Table.Td>
+                                        <Table.Td className="align-top">
                                             <EstadoBadge estado={t.estado} />
                                         </Table.Td>
                                         {actions && (
@@ -203,13 +222,14 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
                                             </Table.Td>
                                         )}
                                     </Table.Row>
-                                ))}
+                                    );
+                                })}
                             </Table.Body>
                         </Table>
                     </div>
 
                     {/* Celular: tarjetas */}
-                    <ul className="divide-y divide-gray-100 md:hidden">
+                    <ul className="divide-y divide-gray-100 lg:hidden">
                         {filtrados.map((t) => (
                             <li key={t.id} className="space-y-2 px-4 py-3">
                                 <Link href={route('ticket.gest', { id: t.id })} className="block space-y-2">
