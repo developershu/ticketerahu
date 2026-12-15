@@ -8,7 +8,9 @@ import EmptyState from '@/Components/EmptyState';
  * Inicio del staff: contadores por estado y tickets abiertos por sub área.
  * Se actualiza solo cada 60 s (antes recargaba la página entera; ahora pide solo los datos).
  */
-export default function Home({ estados, areas }) {
+const CERRADO = 4;
+
+export default function Home({ estados, areas, anio }) {
     usePoll(60000, { only: ['estados', 'areas'] });
 
     return (
@@ -33,6 +35,7 @@ export default function Home({ estados, areas }) {
                             </div>
                             <p className="mt-2 text-3xl font-semibold text-gray-900">{estado.count}</p>
                             {estado.description && <p className="mt-1 text-xs text-gray-500">{estado.description}</p>}
+                            {estado.id === CERRADO && <p className="mt-1 text-xs font-medium text-brand-600">Creados en {anio}</p>}
                         </Link>
                     ))}
                 </div>

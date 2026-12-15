@@ -52,7 +52,7 @@
     <p>Estado: {{ EstadoModel::find($ticket->estado_id)->nombre }}</p>
     <p>Si es necesario puede reabrir el ticket, haga click en el siguiente botón:</p>
     <a href="{{ route('ticket.gest', ['id' => $ticket->id]) }}" class="btn btn-primary">Ver ticket #{{ $ticket->id }}</a>
-    <p>Nota: No responda este mail debido a que no es monitoriado.</p>
+    <p>Nota: No responda este mail debido a que no es monitoreado.</p>
     <p>Saludos cordiales</p>
     <p>Hospital Universitario</p>
 </body>

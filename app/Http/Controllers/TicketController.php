@@ -28,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -143,8 +144,9 @@ class TicketController extends Controller
         if ($email !== '') {
             $cliente = ClienteModel::where('email', $email)->first();
             if ($cliente) {
-                $tickets = TicketModel::with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado'])
+                $tickets = TicketModel::paraListado()
                     ->where('cliente_id', $cliente->id)
+                    ->where(fn ($q) => $this->cerradosSoloDelAnio($q, now()->year))
                     ->orderByDesc('created_at')
                     ->get();
             }
@@ -328,14 +330,21 @@ class TicketController extends Controller
                 return (int) $id; // Asegúrate de que sean enteros
             });
 
+        // Los cerrados se muestran por año de creación (por defecto el actual), igual que en producción
+        $anio = (int) request('anio', now()->year);
+        if ($anio < 2000 || $anio > now()->year) {
+            $anio = now()->year; // valor escrito a mano en la URL fuera de rango
+        }
+
         // Verifica si hay IDs antes de consultar
         if ($tickets_id->isEmpty()) {
             $tickets = collect(); // Colección vacía si no hay IDs
         } else {
             // Inicia la consulta para obtener los tickets
             // with(): trae cliente, tipo de problema, etc. en una consulta por tabla, en vez de una por ticket
-            $query = TicketModel::with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado'])
-                ->whereIn('id', $tickets_id);
+            $query = TicketModel::paraListado()
+                ->whereIn('id', $tickets_id)
+                ->where(fn ($q) => $this->cerradosSoloDelAnio($q, $anio));
 
             // Si sortArea no es 0, filtra por area_id
             if ($typeSort === 'area') {
@@ -365,10 +374,20 @@ class TicketController extends Controller
             $filtroActivo = $nombre ? "Sub área: $nombre (abiertos)" : null;
         }
 
+        // Años para el selector: desde el primer ticket cerrado de la ticketera hasta el actual
+        $primerAnio = $tickets_id->isEmpty() ? null : TicketModel::whereIn('id', $tickets_id)
+            ->where('estado_id', 4)
+            ->min(DB::raw('YEAR(created_at)'));
+        $anios = range(now()->year, min((int) ($primerAnio ?: now()->year), $anio));
+
         return Inertia::render('Tickets/Index', [
             'tickets' => $tickets->map->toListItem()->values(),
             'filtros' => $this->opcionesFiltrosTickets(),
             'filtroActivo' => $filtroActivo,
+            'anio' => $anio,
+            'anios' => $anios,
+            // El selector solo tiene sentido donde puede haber cerrados (no en sub áreas ni en otros estados)
+            'mostrarAnio' => $typeSort === null || ($typeSort === 'estado' && (int) $id === 4),
         ]);
     }
 
@@ -386,6 +405,8 @@ class TicketController extends Controller
         // Los "Pendientes" (estado 1) solo cuentan los que todavía no tienen sub área.
         $porEstado = $base()
             ->where(fn ($q) => $q->where('ticket.estado_id', '!=', 1)->orWhereNull('ticket.area_id'))
+            // "Cerrado" cuenta solo los tickets creados en el año actual (igual que en producción)
+            ->where(fn ($q) => $this->cerradosSoloDelAnio($q, now()->year, 'ticket.'))
             ->groupBy('ticket.estado_id')
             ->selectRaw('ticket.estado_id, COUNT(*) as total')
             ->pluck('total', 'estado_id');
@@ -416,6 +437,7 @@ class TicketController extends Controller
         return Inertia::render('Dashboard/Home', [
             'estados' => $estados,
             'areas' => $areas,
+            'anio' => now()->year,
         ]);
     }
 
@@ -554,6 +576,15 @@ class TicketController extends Controller
         $ticket->save();
 
         return redirect()->route('ticket.gest', ['id' => $ticket->id])->with('success', 'Ticket enviado a pendientes exitosamente.');
+    }
+
+    /**
+     * Condición para las consultas de tickets: los que no están cerrados, o los cerrados creados en $anio.
+     * Uso: ->where(fn ($q) => $this->cerradosSoloDelAnio($q, $anio)). $tabla = 'ticket.' cuando la consulta tiene join.
+     */
+    private function cerradosSoloDelAnio($query, int $anio, string $tabla = '')
+    {
+        return $query->where($tabla . 'estado_id', '!=', 4)->orWhereYear($tabla . 'created_at', $anio);
     }
 
     private function reglasAdjuntos(): array

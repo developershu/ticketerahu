@@ -127,7 +127,8 @@ export default function Login({ ticketeras }) {
 
             <Modal show={opciones !== null} onClose={() => setOpciones(null)} title="¿Con qué ticketera querés ingresar?">
                 <p className="mb-4 text-sm text-gray-500">Tu email tiene acceso a más de una ticketera.</p>
-                <div className="space-y-2">
+                {/* Con muchas ticketeras la lista se desplaza dentro de la ventana */}
+                <div className="-mx-1 max-h-[60vh] space-y-2 overflow-y-auto px-1">
                     {ticketeras
                         .filter((t) => opciones?.includes(t.id))
                         .map((t) => (

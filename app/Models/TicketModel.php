@@ -55,8 +55,21 @@ class TicketModel extends Model
     }
 
     /**
+     * Consulta para los listados: solo las columnas que usa toListItem() y sus relaciones.
+     * No trae "cuerpo": las imágenes pegadas en el editor se guardan dentro de ese texto
+     * y con miles de tickets se agotaba la memoria de PHP (error 500 en la lista de cerrados).
+     * Uso: TicketModel::paraListado()->where(...)->get()
+     */
+    public function scopeParaListado($query)
+    {
+        return $query
+            ->select(['id', 'asunto', 'created_at', 'cliente_id', 'tipo_problema_id', 'departamento_id', 'area_id', 'estado_id'])
+            ->with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado']);
+    }
+
+    /**
      * Datos de un ticket para los listados de React (Mis tickets y listado del staff).
-     * Requiere haber cargado las relaciones con with(['cliente', 'tipoProblema', 'departamento', 'area', 'estado']).
+     * Requiere haber armado la consulta con paraListado().
      */
     public function toListItem(): array
     {

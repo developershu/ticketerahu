@@ -50,9 +50,9 @@
     <h3>Su ticket ha sido creado</h3>
     <p>Ticket: #{{ $ticket->id }}</p>
     <p>Estado: {{ EstadoModel::find($ticket->estado_id)->nombre }}</p>
-    <p>Para ver el detalle de su ticket y agregar informacion adicional, haga click en el siguiente botón:</p>
+    <p>Para ver el detalle de su ticket y agregar información adicional, haga click en el siguiente botón:</p>
     <a href="{{ route('ticket.gest', ['id' => $ticket->id]) }}"class="btn btn-primary">Ver ticket #{{ $ticket->id }}</a>
-    <p>Nota: No responda este mail debido a que no es monitoriado.</p>
+    <p>Nota: No responda este mail debido a que no es monitoreado.</p>
     <p>Saludos cordiales</p>
     <p>Hospital Universitario</p>
 </body>
