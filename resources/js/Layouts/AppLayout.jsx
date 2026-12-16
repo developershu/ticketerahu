@@ -84,7 +84,7 @@ export default function AppLayout({ title = null, wide = false, children }) {
             <nav className="sticky top-0 z-30 border-b-4 border-accent-400 bg-brand-600 shadow-sm">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <div className="flex items-center gap-6">
-                        <Link href={route(user ? 'ticket_sorting.dashboard' : 'ticketera.dashboard')} className="shrink-0">
+                        <Link href={route('ticketera.dashboard')} className="shrink-0">
                             <Logo />
                         </Link>
 

@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // y maneja las visitas que hace React sin recargar la página.
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
+        ], replace: [
+            // Cookie CSRF con nombre propio para no chocar con los otros sistemas del servidor
+            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class => \App\Http\Middleware\ValidateCsrfToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

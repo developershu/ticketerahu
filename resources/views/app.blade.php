@@ -5,6 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Nombre de la cookie del token CSRF; resources/js/bootstrap.js se lo pasa a axios --}}
+    <meta name="xsrf-cookie" content="{{ config('session.xsrf_cookie') }}">
 
     <title inertia>Ticketera HU</title>
     <link rel="icon" href="{{ asset('images/hu_icon.png') }}" type="image/png">

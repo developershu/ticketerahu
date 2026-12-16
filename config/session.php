@@ -133,6 +133,16 @@ return [
     ),
 
     /*
+    | Nombre de la cookie del token CSRF (en Laravel es siempre "XSRF-TOKEN").
+    | Tiene que ser distinto en cada sistema del mismo servidor: el navegador no separa
+    | las cookies por puerto. La usa App\Http\Middleware\ValidateCsrfToken.
+    */
+    'xsrf_cookie' => env(
+        'XSRF_COOKIE',
+        Str::slug(env('APP_NAME', 'laravel'), '_').'_xsrf'
+    ),
+
+    /*
     |--------------------------------------------------------------------------
     | Session Cookie Path
     |--------------------------------------------------------------------------
