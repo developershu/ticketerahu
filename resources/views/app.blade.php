@@ -9,7 +9,7 @@
     <meta name="xsrf-cookie" content="{{ config('session.xsrf_cookie') }}">
 
     <title inertia>Ticketera HU</title>
-    <link rel="icon" href="{{ asset('images/hu_icon.png') }}" type="image/png">
+    <link rel="icon" href="{{ asset('images/favicon_color.png') }}" type="image/png">
 
     <!-- Tipografía institucional (Manual de Marca HU): Montserrat regular, medium, semibold, bold y black -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
