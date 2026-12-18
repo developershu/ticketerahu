@@ -74,7 +74,7 @@ export default function MyTickets({ email, buscado, tickets, filtros }) {
                             }
                         />
                     ) : (
-                        <TicketList tickets={tickets} filtros={filtros} actions={actions} showCliente={false} />
+                        <TicketList key={email} tickets={tickets} filtros={filtros} actions={actions} showCliente={false} />
                     )}
                 </Card>
             )}

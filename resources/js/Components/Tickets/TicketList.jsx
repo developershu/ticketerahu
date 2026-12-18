@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Link, router } from '@inertiajs/react';
+import { useMemo, useRef, useState } from 'react';
+import { Link, router, useRemember } from '@inertiajs/react';
 import Table from '@/Components/Table';
 import EmptyState from '@/Components/EmptyState';
+import Pagination from '@/Components/Pagination';
 import { EstadoBadge } from '@/Components/Badge';
 import { Input, Select } from '@/Components/Form';
 import { formatDateTime, sinAcentos, toDateInput } from '@/utils/format';
@@ -9,6 +10,7 @@ import { formatDateTime, sinAcentos, toDateInput } from '@/utils/format';
 /** "15/12/26 19:17" → ["15/12/26", "19:17"], para mostrar fecha y hora en dos líneas */
 const fechaYHora = (iso) => formatDateTime(iso).split(' ');
 
+const POR_PAGINA = 20;
 const SIN_FILTROS = { texto: '', fecha: '', problema: '', departamento: '', estado: '' };
 
 /**
@@ -23,13 +25,22 @@ const SIN_FILTROS = { texto: '', fecha: '', problema: '', departamento: '', esta
  * - actions: función opcional (ticket) => JSX para una columna de acciones (ej. botón "Cerrar")
  * - showCliente: mostrar la columna de email del cliente
  *
- * Los filtros funcionan en el navegador sobre todos los tickets recibidos (no hay paginación).
+ * Los filtros funcionan en el navegador sobre todos los tickets recibidos , no solo sobre la página visible.
+ * Se muestran de a POR_PAGINA: dibujar miles de filas era lo que hacía lenta la pantalla.
  * El buscador ignora mayúsculas y acentos; los demás filtros van en un panel desplegable
  * y los aplicados se muestran como etiquetas que se pueden quitar.
  * La paginación con filtros en el servidor queda para una etapa posterior.
  */
 export default function TicketList({ tickets, filtros, actions = null, showCliente = true, emptyTitle = 'No hay tickets', emptyDescription = null }) {
-    const [f, setF] = useState(SIN_FILTROS);
+    // useRemember: al volver atrás desde un ticket se conservan los filtros y la página
+    const [f, setFiltros] = useRemember(SIN_FILTROS, 'tickets-filtros');
+    const [paginaElegida, setPagina] = useRemember(1, 'tickets-pagina');
+    const inicioRef = useRef(null);
+    // Cada cambio de filtro vuelve a la primera página
+    const setF = (valor) => {
+        setFiltros(valor);
+        setPagina(1);
+    };
     const [panelAbierto, setPanelAbierto] = useState(false);
     const set = (key) => (e) => setF((prev) => ({ ...prev, [key]: e.target.value }));
     const quitar = (key) => setF((prev) => ({ ...prev, [key]: '' }));
@@ -59,6 +70,14 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
         );
     }, [tickets, f, showCliente]);
 
+    // Si la lista se achicó (ej. se cerró un ticket), no quedar en una página que ya no existe
+    const pagina = Math.min(paginaElegida, Math.max(1, Math.ceil(filtrados.length / POR_PAGINA)));
+    const visibles = filtrados.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+    const cambiarPagina = (p) => {
+        setPagina(p);
+        inicioRef.current?.scrollIntoView({ block: 'start' });
+    };
+
     const goTo = (ticket) => router.visit(route('ticket.gest', { id: ticket.id }));
 
     if (tickets.length === 0) {
@@ -66,7 +85,8 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
     }
 
     return (
-        <div>
+        // scroll-mt: al cambiar de página, deja lugar para la barra de navegación fija
+        <div ref={inicioRef} className="scroll-mt-24">
             {/* Buscador + botón que despliega los filtros */}
             <div className="space-y-3 border-b border-gray-100 p-4">
                 <div className="flex gap-2">
@@ -182,7 +202,7 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
                                 {actions && <Table.Th className="w-32" />}
                             </Table.Head>
                             <Table.Body>
-                                {filtrados.map((t) => {
+                                {visibles.map((t) => {
                                     const [fecha, hora] = fechaYHora(t.created_at);
                                     return (
                                     <Table.Row key={t.id} onClick={() => goTo(t)}>
@@ -230,7 +250,7 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
 
                     {/* Celular: tarjetas */}
                     <ul className="divide-y divide-gray-100 lg:hidden">
-                        {filtrados.map((t) => (
+                        {visibles.map((t) => (
                             <li key={t.id} className="space-y-2 px-4 py-3">
                                 <Link href={route('ticket.gest', { id: t.id })} className="block space-y-2">
                                     <div className="flex items-start justify-between gap-2">
@@ -267,6 +287,8 @@ export default function TicketList({ tickets, filtros, actions = null, showClien
                             </li>
                         ))}
                     </ul>
+
+                    <Pagination pagina={pagina} porPagina={POR_PAGINA} total={filtrados.length} onChange={cambiarPagina} />
                 </>
             )}
         </div>
