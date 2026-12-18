@@ -82,7 +82,8 @@ export default function AppLayout({ title = null, wide = false, children }) {
             {title && <Head title={title} />}
 
             <nav className="sticky top-0 z-30 border-b-4 border-accent-400 bg-brand-600 shadow-sm">
-                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                {/* El margen izquierdo centra igual que mx-auto, pero en un píxel entero. Si queda en medio píxel (pasa al aparecer la barra de scroll) el logo se ve borroso. */}
+                <div className="mx-auto ml-[round(down,max(0px,(100%-80rem)/2),1px)] flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <div className="flex items-center gap-6">
                         <Link href={route('ticketera.dashboard')} className="shrink-0">
                             <Logo />
